@@ -99,6 +99,7 @@ export class TabView {
     for (let a = 0; a < this.ex.bars.length; a += per) { html += this.line(a, Math.min(a + per, this.ex.bars.length), per, width, want); }
     this.el.innerHTML = html;
     this.groups = new Map([...this.el.querySelectorAll('.tn')].map((g) => [g.dataset.k, g]));
+    this.cols = new Map([...this.el.querySelectorAll('.tcol')].map((g) => [g.dataset.c, g]));
     this.barEls = [...this.el.querySelectorAll('.tb')];
     this.paint();
   }
@@ -119,6 +120,8 @@ export class TabView {
       s += L(bx + barW, top, bx + barW, low, 1.8);
       b.notes.forEach((notes, i) => {
         if (!notes.length) return;
+        const cw = Math.min(Math.max(size * 1.25, 30), w * 0.96, 2 * (X(i) - bx - 2));
+        back += `<rect class="tcol" data-c="${n}.${i}" x="${X(i) - cw / 2}" y="${top - gap * 0.55}" width="${cw}" height="${low - top + gap * 1.1}" rx="${cw / 3}"/>`;
         s += `<g class="tn" data-k="${n}.${i}">`;
         for (const m of notes) {
           const tw = size * (m.fret > 9 ? 1.08 : 0.6) + 3;
@@ -156,14 +159,15 @@ export class TabView {
       g.classList.toggle('cur', !!this.at && this.at[0] === i);
       g.classList.toggle('picked', this.pick === i);
     });
-    if (this.at) this.groups.get(this.at.join('.'))?.classList.add('on');
+    if (this.at) for (const m of [this.groups, this.cols]) m.get(this.at.join('.'))?.classList.add('on');
   }
   mark(bar, slot, sound) {
     const moved = !this.at || this.at[0] !== bar;
     if (!sound) { if (moved) { this.at = [bar, -1]; this.paint(); } } else { this.at = [bar, slot]; this.paint(); }
-    if (moved) return this.barEls[bar].closest('svg');
+    if (moved) return this.lineOf(bar);
     return null;
   }
+  lineOf(bar) { return this.barEls[bar]?.closest('svg'); }
   clear() { this.at = null; this.paint(); }
   setRange(range, pick = null) { this.range = range; this.pick = pick; this.paint(); }
 }

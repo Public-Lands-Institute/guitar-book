@@ -48,8 +48,10 @@ export function progressionScreen(id) {
       const tab = wrap && new TabView(wrap, strumTab(p.chart, p.pattern, book.chords), { big: store.settings.big, linkFor: (c) => href(route('chord', c)) });
       // The tab has one bar per chord, so a tap there starts from the first place that chord is used.
       if (wrap) wrap.onclick = (e) => { const t = e.target.closest('[data-act="bar"]'); if (t) { e.stopPropagation(); player.tapBar(p.chart.indexOf(names[Number(t.dataset.bar)])); } };
+      // While it plays, the page follows the tab when there is one, and the chord boxes when there is not.
       const view = {
-        mark(b, s, sound) { tab?.mark(names.indexOf(p.chart[b]), s, sound); const moved = this.bar !== b; this.bar = b; cells.forEach((c, i) => c.classList.toggle('cur', i === b)); if (sound || s === 0) strokes.forEach((g, i) => g.classList.toggle('on', i === s && sound)); return moved ? cells[b] : null; },
+        lineOf: (b) => (tab ? tab.lineOf(names.indexOf(p.chart[b])) : cells[b]),
+        mark(b, s, sound) { tab?.mark(names.indexOf(p.chart[b]), s, sound); const moved = this.bar !== b; this.bar = b; cells.forEach((c, i) => c.classList.toggle('cur', i === b)); if (sound || s === 0) strokes.forEach((g, i) => g.classList.toggle('on', i === s && sound)); return moved ? this.lineOf(b) : null; },
         clear() { tab?.clear(); this.bar = null; cells.forEach((c) => c.classList.remove('cur')); strokes.forEach((g) => g.classList.remove('on')); },
         setRange(r, pick = null) { cells.forEach((c, i) => { c.classList.toggle('sel', !!r && i >= r[0] && i <= r[1]); c.classList.toggle('picked', pick === i); }); },
       };

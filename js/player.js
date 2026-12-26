@@ -69,6 +69,7 @@ export class Player {
     guitar.stop && guitar.stop('play');
     this.view.clear();
     this.started = Date.now();
+    const line = this.view.lineOf?.(from ?? this.range?.[0] ?? 0); if (line) this.follow(line);
     const go = this.clock.start(this.song, from);
     this.keepAwake(); this.paint();
     return go;
@@ -82,8 +83,10 @@ export class Player {
     if (this.log && seconds >= 10) store.addLog({ id: this.id, day: dayKey(), time: Date.now(), bpm: this.clock.bpm, seconds });
   }
   count(n) { if (this.counted === n) return; this.counted = n; const b = this.q('play'); if (n) b.innerHTML = `<span class="p-count">${n}</span>`; else b.innerHTML = this.clock.playing ? STOP : PLAY; }
+  // Keeps the whole tab in view when it fits on the screen, or else the line being played.
   follow(line) {
-    const box = this.scroller.getBoundingClientRect(), r = line.getBoundingClientRect();
+    const box = this.scroller.getBoundingClientRect(), all = line.closest('.tabwrap')?.getBoundingClientRect();
+    const r = all && all.height <= box.height - 24 ? all : line.getBoundingClientRect();
     if (r.top < box.top + 8 || r.bottom > box.bottom - 8) this.scroller.scrollBy({ top: r.top - box.top - 16, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   async keepAwake() {

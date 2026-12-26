@@ -58,7 +58,7 @@ svg text { font-family: "Book Accidentals", "Roboto Condensed", sans-serif; }
 
 .tab { margin: 8px 0; } .tab-line { display: block; margin-bottom: 6px; scroll-margin: 16px; }
 .tab-ink { pointer-events: none; }
-.td { font-weight: 700; text-anchor: middle; } .tn rect { fill: #fff; } .tn.on rect { fill: var(--must); } .tn.on .tl { fill: var(--teal); font-weight: 800; }
+.td { font-weight: 700; text-anchor: middle; } .tn rect { fill: #fff; } .tn.on rect { fill: var(--must); } .tcol { fill: none; pointer-events: none; } .tcol.on { fill: var(--must); } .tn.on .tl { fill: var(--teal); font-weight: 800; }
 .tl { text-anchor: middle; font-weight: 600; fill: var(--gray); } .tech { fill: var(--ink); }
 .tab-clef { font-family: var(--head) !important; text-anchor: middle; }
 .tc { font-family: var(--head) !important; fill: var(--teal); }
