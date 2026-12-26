@@ -14,7 +14,7 @@ export function logScreen() {
     const pr = e.id.startsWith('pr:') && playable(e.id.slice(3)), i = pr ? { link: `<a href="#/progression/${pr.id}">${esc(pr.title)}</a>` } : itemInfo(e.id);
     if (!i) return '';
     const facts = [e.seconds ? mins(e.seconds) : '', e.bpm ? `up to ${Number(e.bpm)} bpm` : '', e.review ? `review: ${{ easy: 'Easy', ok: 'OK', rusty: 'Rusty' }[e.review] || ''}` : ''].filter(Boolean).join(', ');
-    return `<li class="logrow"><div class="log-i">${i.number ? `<span class="num">${i.number}</span>` : ''}<div><b>${i.link}</b><small>${facts}</small></div></div>${/^(ex|so):/.test(e.id) ? `<label class="notebox"><span class="vh">Note</span><input type="text" maxlength="200" data-note="${esc(e.id)}" value="${esc(store.item(e.id).note || '')}" placeholder="Add a note"></label>` : ''}</li>`;
+    return `<li class="logrow"><div class="log-i">${i.number ? `<span class="num">${i.number}</span>` : ''}<div><b>${i.link}</b><small>${facts}</small></div></div>${/^(ex|so|li):/.test(e.id) ? `<label class="notebox"><span class="vh">Note</span><input type="text" maxlength="200" data-note="${esc(e.id)}" value="${esc(store.item(e.id).note || '')}" placeholder="Add a note"></label>` : ''}</li>`;
   };
   return { title: 'Practice log', live: true, html: titleBand('Practice Log', 'What you played, and when', 'LOG') + `<div class="page">${days.length ? days.map((d) => `${heading(dayTitle(d))}<ul>${store.log.filter((e) => e.day === d).sort((a, b) => b.time - a.time).map(row).join('')}</ul>`).join('') : '<p>Nothing here yet. Play an exercise for ten seconds or more and it shows up here by itself.</p>'}</div>` };
 }

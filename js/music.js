@@ -143,6 +143,12 @@ export function exerciseSong(ex) {
   };
 }
 
+// The second bass note, as in exercise 31: string 4 for most chords. When the root is already on string 4, as in D, it is open string 5.
+function secondBass(all) {
+  const root = all[0], open5 = midiOf(5, 0);
+  if (root.string === 4 && mod(open5 - root.midi, 12) === 7) return { string: 5, fret: 0, midi: open5, soft: false, slideFrom: null };
+  return all.find((n) => n.string === 4 && n !== root) || all[1];
+}
 // Chords played with a strumming pattern, one chord per bar.
 export function strumSong(chordNames, pattern, chords) {
   const slots = pattern.strokes.length;
@@ -153,8 +159,7 @@ export function strumSong(chordNames, pattern, chords) {
       const { book, moved } = shapesFor(name, chords);
       const frets = (book[0] || moved[0]).frets;
       const all = frets.map((f, i) => (f === null ? null : { string: 6 - i, fret: f, midi: midiOf(6 - i, f), soft: false, slideFrom: null })).filter(Boolean);
-      const fifth = mod(pcOf(parseChord(name).root) + 7, 12);
-      const alt = all.slice(1, 4).find((n) => n.string >= 3 && n.midi % 12 === fifth) || all[1];
+      const alt = secondBass(all), bassy = pattern.strokes.includes('B');
       let bassCount = 0;
       return {
         beats: compound ? 2 : 4, slots, swing: !!pattern.swing,
@@ -163,11 +168,19 @@ export function strumSong(chordNames, pattern, chords) {
           if (s === '-') return null;
           if (s === 'X') return { slap: true, notes: [], vel: 0.8 };
           if (s === 'B') return { up: false, spread: 0, vel: 0.9, notes: [bassCount++ % 2 ? alt : all[0]] };
-          return { up: s === 'U', spread: 0.012, vel: (s === 'U' ? 0.4 : 0.48) * loud, notes: s === 'U' ? all.slice(-4) : all };
+          return { up: s === 'U', spread: 0.012, vel: (s === 'U' ? 0.4 : 0.48) * loud, notes: bassy ? all.slice(-3) : s === 'U' ? all.slice(-4) : all };
         }),
       };
     }),
   };
+}
+
+// The same steps as tab, one bar for each different chord, so the page always shows what is played.
+export function strumTab(chordNames, pattern, chords) {
+  const names = [...new Set(chordNames)];
+  return { barsPerLine: 4, bars: strumSong(names, pattern, chords).bars.map((b, i) => ({
+    chord: names[i], beats: b.beats, slots: b.slots, swing: b.swing, about: `Play from the first ${pretty(names[i])}`, techniques: [],
+    notes: b.steps.map((x) => (x ? x.notes : [])), labels: b.steps.map((x) => (x ? (x.up ? 'u' : 'd') : null)) })) };
 }
 
 const NUMERALS = ['I', 'bII', 'II', 'bIII', 'III', 'IV', 'bV', 'V', 'VI', 'VI', 'VII', 'VII'];

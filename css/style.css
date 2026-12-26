@@ -218,3 +218,9 @@ html, body { background-color: var(--teal); } body { padding-top: var(--bar); }
 .pn-top { padding-top: calc(4px + var(--t) + var(--lift)); }
 body.bare, body.full, body.reading { padding-top: 0; } body.reading { background-color: #fff; } html:has(body.reading) { background-color: #fff; }
 .rd-top { top: calc(8px + var(--t) + var(--lift)); }
+
+/* Rounder highlights while something plays */
+.chart.live .cell { transition: border-radius .15s; } .chart.live .cell.cur { border-radius: 18px; outline-color: transparent; }
+
+/* Long song titles wrap to two smaller lines in the reader instead of being cut short */
+.rd-bar b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 18px; line-height: 1.15; }

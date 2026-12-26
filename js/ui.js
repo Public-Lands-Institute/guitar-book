@@ -3,6 +3,7 @@ import { chordBox, statusIcon, esc, fretboard, scaleTab, pickMark } from './draw
 import { pretty, fretKey, moveScale } from './music.js';
 import { exercise, scaleById, pageLink } from './data.js';
 import { store } from './store.js';
+import { lickById } from './licks.js';
 import { statusOf, STATUS_NAMES, STATUSES, isDue, dayKey } from './review.js';
 import { PLAY_ICON } from './player.js';
 
@@ -18,6 +19,7 @@ export function itemInfo(id) {
   if (kind === 'ex') { const e = exercise(key); return e && { title: e.title, number: e.number, link: `<a href="#/exercise/${e.number}">${esc(e.title)}</a>` }; }
   if (kind === 'ch') return { title: pretty(key) + ' chord', link: refLink(route('chord', key), esc(pretty(key)) + ' chord') };
   if (kind === 'sc') { const s = scaleById(key); return s && { title: s.title, link: refLink(route('scale', key), esc(s.title)) }; }
+  if (kind === 'li') { const l = lickById(key); return l ? { title: l.title, link: `<a href="#/lick/${key}">${esc(l.title)}</a>` } : null; }
   if (kind === 'so') { const s = store.songs[key]; return s ? { title: s.title, link: `<a href="#/song/${key}">${esc(s.title)}</a>` } : null; }
   return null;
 }

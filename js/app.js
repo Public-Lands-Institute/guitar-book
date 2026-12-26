@@ -6,7 +6,7 @@ import { setStatus, answerReview, dayKey, reviewsToday, statusOf, STATUSES, STAT
 import { tapNotes, stopTaps } from './audio.js';
 import { midiOf, moveScale, scaleRun, pretty } from './music.js';
 import { chipInner, chipLabel, segInner, reviewInner, itemInfo } from './ui.js';
-import { exercisesScreen, exerciseScreen, bestInner } from './screens/exercises.js';
+import { exercisesScreen, exerciseScreen, licksScreen, lickScreen, bestInner } from './screens/exercises.js';
 import { planScreen } from './screens/plan.js';
 import { progressionsScreen, progressionScreen, keysScreen } from './screens/progressions.js';
 import { chordsScreen, chordScreen, scalesScreen, scaleScreen, fretboardScreen, howToScreen } from './screens/reference.js';
@@ -20,6 +20,7 @@ const app = { dock, offline: 'checking', offlineText: () => ({ ready: 'Ready off
 const ROUTES = {
   plan: [planScreen, 'plan'], cover: [coverScreen, 'plan'], settings: [() => settingsScreen(app), 'plan'], log: [logScreen, 'plan'],
   songs: [songsScreen, 'songs'], song: [songScreen, 'songs'], 'song-details': [songDetailsScreen, 'songs'],
+  licks: [licksScreen, 'exercises'], lick: [lickScreen, 'exercises'],
   exercises: [exercisesScreen, 'exercises'], exercise: [exerciseScreen, 'exercises'],
   progressions: [progressionsScreen, 'progressions'], progression: [progressionScreen, 'progressions'], keys: [keysScreen, 'progressions', true],
   reference: [() => chordsScreen(), 'reference', true], chords: [chordsScreen, 'reference', true], chord: [chordScreen, 'reference', true],
@@ -125,7 +126,7 @@ function changeItem(id, value, text, alsoLog) {
 function changeStatus(id, to) {
   const item = store.item(id); if (statusOf(item) === to) return;
   let bpm = null;
-  if (to === 'complete' && id.startsWith('ex:')) bpm = now.main === 'exercise/' + id.slice(3) && live.main ? live.main.player.tempo : item.tempo || null;
+  if (to === 'complete' && /^(ex|li):/.test(id)) bpm = now.main === (id.startsWith('ex') ? 'exercise/' : 'lick/') + id.slice(3) && live.main ? live.main.player.tempo : item.tempo || null;
   changeItem(id, setStatus(item, to, dayKey(), bpm), `${itemInfo(id).title}: ${STATUS_NAMES[to]}${bpm ? ` at ${bpm} bpm` : ''}`);
 }
 onChange((what) => {
@@ -133,7 +134,7 @@ onChange((what) => {
   $$('[data-st]').forEach((b) => { b.innerHTML = chipInner(b.dataset.st); b.setAttribute('aria-label', new DOMParser().parseFromString(chipLabel(b.dataset.st), 'text/html').body.textContent); });
   $$('[data-seg]').forEach((b) => { b.innerHTML = segInner(b.dataset.seg); });
   $$('[data-review]').forEach((b) => { b.innerHTML = reviewInner(b.dataset.review); });
-  $$('[data-best]').forEach((b) => { b.innerHTML = bestInner({ number: Number(b.dataset.best) }); });
+  $$('[data-best]').forEach((b) => { b.innerHTML = bestInner(b.dataset.best); });
   if (mainScreen && mainScreen.live) { const top = main.scrollTop; main.innerHTML = build(now.main).html; main.scrollTop = top; }
   if (mainScreen) chrome();
 });

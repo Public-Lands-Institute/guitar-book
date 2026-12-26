@@ -6,7 +6,7 @@ function clean(raw) {
   const b = blank();
   if (!raw || typeof raw !== 'object' || typeof raw.items !== 'object' || !raw.items || !Array.isArray(raw.log)) return null;
   const items = {};
-  for (const [k, v] of Object.entries(raw.items)) if (/^(ex|ch|sc|so):/.test(k) && v && typeof v === 'object' && !Array.isArray(v)) items[k] = v;
+  for (const [k, v] of Object.entries(raw.items)) if (/^(ex|ch|sc|so|li):/.test(k) && v && typeof v === 'object' && !Array.isArray(v)) items[k] = v;
   const settings = { ...b.settings, ...raw.settings };
   if (!(settings.week >= 1 && settings.week <= 8)) settings.week = 1;
   const songs = {};

@@ -29,7 +29,8 @@ export function chordBox(name, shape) {
     if (f) s += `<circle cx="${X(i)}" cy="${Y(f)}" r="9" fill="${notes[i].root ? TEAL : INK}"/>` + T(X(i), Y(f) + 5.1, fingers[i], 'cb-num');
     if (notes[i]) s += T(X(i), y0 + rows * dy + 17, pretty(notes[i].name), notes[i].root ? 'cb-note root' : 'cb-note');
   });
-  return `<svg class="chordbox" viewBox="0 0 154 ${y0 + rows * dy + 24}" aria-hidden="true">${s}</svg>`;
+  // "10fr" and up need more room on the right than "5fr", so the view moves over a little.
+  return `<svg class="chordbox" viewBox="${start > 9 ? 6 : 0} 0 154 ${y0 + rows * dy + 24}" aria-hidden="true">${s}</svg>`;
 }
 
 // Horizontal fretboard, low E at the bottom. Every note is a tap target.
@@ -67,7 +68,7 @@ export function scaleTab(scale) {
   let s = staff(1, W - 1, y0, g) + L(1, y0, 1, y0 + 5 * g, 1.3) + L(W - 1, y0, W - 1, y0 + 5 * g, 1.3) + clef(y0, g), prev = null;
   run.forEach((p, i) => {
     const x = 48 + step * i + (p.string !== prev ? 0 : 0), y = y0 + (p.string - 1) * g, w = String(p.fret).length > 1 ? 24 : 14; prev = p.string;
-    s += `<g class="st-n" data-i="${i}"><rect x="${x - w / 2}" y="${y - 8}" width="${w}" height="16" fill="#fff"/>${T(x, y + 6, p.fret, p.root ? 'st-d root' : 'st-d')}</g>`;
+    s += `<g class="st-n" data-i="${i}"><rect x="${x - w / 2}" y="${y - 8}" width="${w}" height="16" rx="7" fill="#fff"/>${T(x, y + 6, p.fret, p.root ? 'st-d root' : 'st-d')}</g>`;
   });
   return `<svg class="scaletab" viewBox="0 0 ${W} ${y0 + 5 * g + 12}" aria-hidden="true">${s}</svg>`;
 }
@@ -114,14 +115,14 @@ export class TabView {
     let back = '', s = staff(1.5, end, top, gap) + L(1.5, top, 1.5, low, 1.6) + clef(top, gap), front = '';
     bars.forEach((b, k) => {
       const n = from + k, bx = left + k * barW, w = slotW(b), X = (i) => bx + padL + (i + 0.5) * w - w * 0.15;
-      back += `<g class="tb" data-act="bar" data-bar="${n}" role="button" tabindex="0" aria-label="Play from bar ${n + 1}"><rect class="tb-bg" x="${bx + 1}" y="${chordSize + 12}" width="${barW - 2}" height="${height - chordSize - 14}" rx="3"/></g>`;
+      back += `<g class="tb" data-act="bar" data-bar="${n}" role="button" tabindex="0" aria-label="${esc(b.about || `Play from bar ${n + 1}`)}"><rect class="tb-bg" x="${bx + 1}" y="${chordSize + 12}" width="${barW - 2}" height="${height - chordSize - 14}" rx="16"/></g>`;
       s += L(bx + barW, top, bx + barW, low, 1.8);
       b.notes.forEach((notes, i) => {
         if (!notes.length) return;
         s += `<g class="tn" data-k="${n}.${i}">`;
         for (const m of notes) {
           const tw = size * (m.fret > 9 ? 1.08 : 0.6) + 3;
-          s += `<rect x="${X(i) - tw / 2}" y="${Y(m.string) - gap * 0.46}" width="${tw}" height="${gap * 0.92}" rx="3"/>` + T(X(i), Y(m.string) + size * 0.36, m.fret, 'td', `style="font-size:${size}px"`);
+          s += `<rect x="${X(i) - tw / 2}" y="${Y(m.string) - gap * 0.46}" width="${tw}" height="${gap * 0.92}" rx="${gap * 0.4}"/>` + T(X(i), Y(m.string) + size * 0.36, m.fret, 'td', `style="font-size:${size}px"`);
         }
         const label = b.labels && b.labels[i];
         if (label) [...label].reverse().forEach((c, r) => { s += T(X(i), stemEnd + small + 2 + r * (small + 1), c, 'tl', `style="font-size:${small}px"`); });
@@ -176,7 +177,7 @@ export function strumRow(p) {
     if (k === 'D') a = L(x, 8, x, 46, 4, c) + `<path d="M${x - 8} 40h16l-8 14z" fill="${c}"/>`;
     if (k === 'U') a = L(x, 16, x, 54, 4, c) + `<path d="M${x - 8} 22h16l-8-14z" fill="${c}"/>`;
     if (k === 'B' || k === 'X') a = T(x, 41, k, 'sr-b');
-    s += `<g class="sr" data-s="${i}"><rect x="${x - w / 2 + 2}" y="0" width="${w - 4}" height="88" rx="4"/>${a}${T(x, 80, p.counts[i], main ? 'sr-c main' : 'sr-c')}</g>`;
+    s += `<g class="sr" data-s="${i}"><rect x="${x - w / 2 + 2}" y="0" width="${w - 4}" height="88" rx="16"/>${a}${T(x, 80, p.counts[i], main ? 'sr-c main' : 'sr-c')}</g>`;
   });
   return `<svg class="strumrow" viewBox="0 0 ${W} 88" style="max-width:${W * 1.25}px" role="img" aria-label="Strumming pattern">${s}</svg>`;
 }
