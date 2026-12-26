@@ -1,0 +1,51 @@
+// Everything the app remembers. Kept apart from the app's own files, so an update never touches it.
+const KEY = 'guitar-book-progress', SAFE = KEY + '-before-load';
+const blank = () => ({ version: 1, items: {}, log: [], settings: { week: 1, loop: true, click: true, guitar: true, big: false, badge: false } });
+
+function clean(raw) {
+  const b = blank();
+  if (!raw || typeof raw !== 'object' || typeof raw.items !== 'object' || !raw.items || !Array.isArray(raw.log)) return null;
+  const items = {};
+  for (const [k, v] of Object.entries(raw.items)) if (/^(ex|ch|sc):/.test(k) && v && typeof v === 'object' && !Array.isArray(v)) items[k] = v;
+  const settings = { ...b.settings, ...raw.settings };
+  if (!(settings.week >= 1 && settings.week <= 8)) settings.week = 1;
+  return { ...raw, version: 1, items, log: raw.log.filter((e) => e && typeof e.id === 'string' && typeof e.day === 'string'), settings };
+}
+function read() {
+  const text = localStorage.getItem(KEY);
+  if (!text) return blank();
+  try { const s = clean(JSON.parse(text)); if (s) return s; } catch { /* handled below */ }
+  localStorage.setItem(KEY + '-unreadable', text); // never throw progress away, even if it looks broken
+  return blank();
+}
+let state = read();
+const listeners = new Set();
+export const onChange = (f) => listeners.add(f);
+export const store = {
+  get items() { return state.items; }, get log() { return state.log; }, get settings() { return state.settings; },
+  item: (id) => state.items[id] || {},
+  save(quiet = false) {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { console.error('Could not save progress', e); listeners.forEach((f) => f('failed')); return; }
+    if (!quiet) listeners.forEach((f) => f('changed'));
+  },
+  setItem(id, value, quiet) { if (value && Object.keys(value).length) state.items[id] = value; else delete state.items[id]; this.save(quiet); },
+  patchItem(id, patch, quiet) { this.setItem(id, { ...this.item(id), ...patch }, quiet); },
+  set(patch, quiet) { Object.assign(state.settings, patch); this.save(quiet); },
+  addLog(entry) {
+    const same = state.log.find((e) => e.day === entry.day && e.id === entry.id);
+    if (same) {
+      same.seconds = (same.seconds || 0) + (entry.seconds || 0);
+      if (entry.bpm) same.bpm = Math.max(same.bpm || 0, entry.bpm);
+      if (entry.review) same.review = entry.review;
+      same.time = entry.time;
+    } else state.log.push(entry);
+    this.save();
+  },
+  replaceLog(log) { state.log = log; this.save(); },
+  exportText: () => JSON.stringify({ app: 'guitar-book', saved: new Date().toISOString(), ...state }, null, 1),
+  parse: (text) => { try { return clean(JSON.parse(text)); } catch { return null; } },
+  load(next) { localStorage.setItem(SAFE, JSON.stringify(state)); state = next; this.save(); },
+  undoLoad() { const s = this.parse(localStorage.getItem(SAFE)); if (s) { state = s; this.save(); } },
+};
+window.addEventListener('storage', (e) => { if (e.key === KEY) { state = read(); listeners.forEach((f) => f('changed')); } });
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

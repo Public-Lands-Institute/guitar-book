@@ -1,0 +1,23 @@
+# Guitar Book
+
+A guitar practice app for the iPad: chords, scales, 41 exercises with playable tab, progressions, and an eight week plan with reviews. It is plain HTML, CSS and JavaScript with no build step, and it works offline after the first visit.
+
+## Try it on a computer
+
+    python3 -m http.server 8000
+
+Then open http://localhost:8000
+
+## Files
+
+- `data/book-data.json`: all the music
+- `js/data.js`: loads the music, plus the book's text and key tables
+- `js/music.js`: note names, chord shapes and timing
+- `js/pluck.js`, `js/audio.js`: the guitar sound and the playback clock
+- `js/review.js`: statuses, review dates and the Today card
+- `js/store.js`: saves progress on the device
+- `js/draw.js`: chord boxes, fretboards and tab
+- `js/player.js`, `js/ui.js`, `js/screens/`, `js/app.js`: what you see
+- `sw.js`: offline copy and automatic updates. Add any new file to the list at the top.
+
+Fonts: Archivo Black and Roboto Condensed, under the SIL Open Font License (see `fonts`).
