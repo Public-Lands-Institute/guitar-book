@@ -78,7 +78,9 @@ function readBar(bar, all, state) {
     let len = s.h < g * 1.4 && !n && !flag ? 2 : 1 / 2 ** (n || (flag ? FLAG[flag.code] : 0));
     const dots = chars.filter((c) => c.code === 0xe1e7 && c.y < low && c.x > s.x && c.x - s.x < g * 1.1).length;
     len *= dots ? 2 - 1 / 2 ** dots : 1;
-    events.push({ x: s.x, len, notes: [] });
+    // A small flag is a grace note: a quick extra note that takes no time of its own.
+    const grace = !!flag && flag.size < g * 2.2;
+    events.push({ x: s.x, len: grace ? 0 : len, grace, notes: [] });
   }
   for (const c of chars) if (REST[c.code] && c.y > low - g && c.y < top + g) { const dots = chars.filter((d) => d.code === 0xe1e7 && d.y > low && d.x > c.x && d.x - c.x < g * 1.6).length; events.push({ x: c.x + g * 0.3, len: c.code === 0xe4e3 ? want : REST[c.code] * (dots ? 1.5 : 1), rest: true, notes: [] }); }
   for (const f of frets) {
@@ -86,7 +88,19 @@ function readBar(bar, all, state) {
     if (!e || Math.abs(e.x - cx) > g * 0.75) { e = events.find((v) => v.bare && Math.abs(v.x - cx) < g * 0.75); if (!e) { e = { x: cx, len: 4, bare: true, notes: [] }; events.push(e); } }
     e.notes.push({ string: f.string, fret: text === 'X' ? null : Number(text), dead: text === 'X', x0: f.x, x1: f.x1, held: f.text.includes('(') });
   }
+  for (const v of events.filter((e) => e.grace)) for (const c of chars) {
+    const mid = c.y + c.size * 0.355, line = Math.round((top - mid) / g);
+    if (/\d/.test(c.c) && c.size > g * 0.5 && c.size <= g * 0.95 && Math.abs(c.x + c.w / 2 - v.x) < g * 0.6 && line >= 0 && line <= 5 && Math.abs(top - line * g - mid) < g * 0.3) v.notes.push({ string: line + 1, fret: Number(c.c), dead: false, x0: c.x, x1: c.x + c.w, held: false });
+  }
   events.sort((a, b) => a.x - b.x);
+  // Tuplets with a bracket: a number under the stems with a line on each side, which shows the notes it covers.
+  const flats = all.strokes.filter((s) => s.y1 - s.y0 < 1 && s.y0 < low - g * 1.5 && s.y0 > low - g * 6);
+  for (const c of all.chars) {
+    if (!/[3567]/.test(c.c) || c.code > 255 || !inX(c) || c.y > low - g * 1.5 || c.y < low - g * 6) continue;
+    const level = flats.filter((s) => s.y0 > c.y - g * 0.2 && s.y0 < c.y + c.size), n = Number(c.c);
+    const l = level.find((s) => s.x1 <= c.x + 2 && c.x - s.x1 < g * 0.8), r = level.find((s) => s.x0 >= c.x + c.w - 2 && s.x0 - c.x - c.w < g * 0.8);
+    if (l && r) for (const e of events) if (!e.tup && e.x > l.x0 - g * 0.5 && e.x < r.x1 + g * 0.5) { e.len *= n === 3 ? 2 / 3 : 4 / n; e.tup = n; }
+  }
   // Tuplets: a small number under or over a group.
   for (const c of chars) {
     const n = c.code >= 0xe880 && c.code <= 0xe889 ? c.code - 0xe880 : 0; if (n !== 3 && n !== 6 && n !== 5) continue;
@@ -105,7 +119,10 @@ function joinNotes(bars, all) {
   const flat = bars.flatMap((b) => b.events.flatMap((e) => e.notes.map((n) => ({ n, b, y: b.top - (n.string - 1) * b.g }))));
   const row = (b) => Math.round(b.top), pairs = [];
   for (let s = 1; s <= 6; s++) { const on = flat.filter((f) => f.n.string === s); on.forEach((f, i) => { const p = on[i - 1]; if (p) pairs.push({ a: p, z: f, split: row(p.b) !== row(f.b) }); }); }
-  const curves = all.fills.filter((f) => f.n === 18), slants = all.strokes.filter((s) => s.x1 - s.x0 > 4 && s.y1 - s.y0 > 2);
+  // Tall narrow curves are brackets around quiet notes, not ties.
+  const bent = all.fills.filter((f) => f.n === 18), tall = (f) => f.x1 - f.x0 < (bars[0]?.g || 0) && f.y1 - f.y0 > (f.x1 - f.x0) * 1.2, curves = bent.filter((f) => !tall(f));
+  for (const c of bent.filter(tall)) for (const { n, b, y } of flat) if (y > c.y0 && y < c.y1 && ((c.x1 <= n.x0 + b.g * 0.2 && n.x0 - c.x1 < b.g * 0.5))) n.held = true;
+  const slants = all.strokes.filter((s) => s.x1 - s.x0 > 4 && s.y1 - s.y0 > 2);
   const fits = (c, { a, z, split }) => {
     const g = z.b.g, near = c.y1 > z.y - g * 1.1 && c.y0 < z.y + g * 1.5 && c.y0 > z.y - g * 1.3; if (!near) return false;
     const end = c.x1 > z.n.x0 - g * 0.9 && c.x1 < z.n.x1 + g * 0.4;
@@ -135,6 +152,13 @@ export async function readTab(doc, OPS) {
       const k = /Capo\D{0,12}(\d{1,2})/i.exec(text); if (k) capo = Number(k[1]);
     }
     const here = found.map((b) => ({ page: n, ...readBar(b, all, state) }));
+    // A new tempo is written over the bar where it starts: a small note, an equals sign and a number.
+    for (const b of here) {
+      const q = all.chars.find((c) => c.c === '=' && c.x > b.x0 - b.g && c.x < b.x1 && c.y > b.top + b.g * 0.4 && c.y < b.top + b.g * 4.5 && all.chars.some((m) => m.code === 0xeca5 && Math.abs(m.y - c.y) < b.g && c.x > m.x && c.x - m.x < b.g * 2));
+      const t = q && all.chars.filter((c) => Math.abs(c.y - q.y) < 2 && c.x > q.x && c.x < q.x + q.size * 4).sort((c, d) => c.x - d.x).map((c) => c.c).join('').match(/^\d{2,3}/);
+      if (t) state.tempo = Number(t[0]);
+      b.tempo = state.tempo || null;
+    }
     joinNotes(here, all);
     const view = page.getViewport({ scale: 1 }), at = (x, y) => { const [u, v] = view.convertToViewportPoint(x, y); return [u / view.width, v / view.height]; };
     for (const b of here) { const [l, t] = at(b.x0, b.top + b.g), [r, m] = at(b.x1, b.low - b.g * 2.2); b.box = { l, t, r, b: m }; for (const e of b.events) e.at = at(e.x, 0)[0]; }
@@ -155,19 +179,23 @@ export function tabSong(tab) {
     if (t) { const pc = PITCH[t[0]] + (/[#\u266f]/.test(t) ? 1 : /.[b\u266d]/.test(t) ? -1 : 0); p = m + ((((pc - m) % 12) + 18) % 12) - 6; }
     open[6 - i] = p + tab.capo;
   });
+  // The tempo shown is the one used for most of the song. Bars with another tempo play that much faster or slower.
+  const beats = {}; for (const b of tab.bars) if (b.tempo) beats[b.tempo] = (beats[b.tempo] || 0) + b.want;
+  const usual = Number(Object.keys(beats).sort((a, b) => beats[b] - beats[a])[0]) || tab.tempo || 90;
   const eighths = tab.bars.every((b) => b.time[1] === 8 && b.time[0] === 6);
   const bars = tab.bars.map((b) => {
     const slots = Math.round(b.want * 24), steps = Array(slots).fill(null), fit = b.ok || !b.sum ? 1 : b.want / b.sum; let t = 0;
     for (const e of b.events) {
-      const i = Math.min(slots - 1, Math.round(t * 24)); t += e.len * fit;
+      const i = Math.max(0, Math.min(slots - 1, Math.round(t * 24) - (e.grace ? 2 : 0))); t += e.len * fit;
+      if (e.grace && (steps[i] || !e.notes.length)) continue;
       const live = e.notes.filter((n) => !n.dead && !n.tied), dead = e.notes.length > 0 && e.notes.every((n) => n.dead);
       if (dead) steps[i] = { slap: true, notes: [], vel: 0.6, at: e.at };
       else if (e.rest) steps[i] = { hush: true, notes: [], at: e.at };
       else steps[i] = { up: false, spread: live.length >= 3 ? 0.012 : 0, vel: (live.length >= 3 ? 0.55 : live.length === 2 ? 0.7 : 0.85) * (i ? 1 : 1.1), at: e.at,
-        notes: live.map((n) => ({ string: n.string, fret: n.fret, midi: open[n.string] + n.fret, soft: !!n.soft, slideFrom: n.from === undefined ? null : open[n.string] + n.from })) };
+        notes: live.map((n) => ({ string: n.string, fret: n.fret, midi: open[n.string] + n.fret, soft: !!n.soft, gain: n.held ? 0.6 : 1, slideFrom: n.from === undefined ? null : open[n.string] + n.from })) };
     }
-    return { beats: eighths ? 2 : b.want, slots, swing: tab.swing, steps };
+    return { beats: eighths ? 2 : b.want, slots, swing: tab.swing, rate: (b.tempo || usual) / usual, steps };
   });
   // In 6/8 the player counts two slow beats to a bar.
-  return { song: { compound: eighths, bars }, tempo: Math.max(30, Math.min(200, Math.round((tab.tempo || 90) * (eighths ? 2 / 3 : 1)))) };
+  return { song: { compound: eighths, bars }, tempo: Math.max(30, Math.min(200, Math.round(usual * (eighths ? 2 / 3 : 1)))) };
 }

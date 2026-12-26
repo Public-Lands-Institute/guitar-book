@@ -174,7 +174,7 @@ export class Transport {
       this.queue.push({ t, bar: this.bar, slot: i, sound: !!b.steps[i] });
     }
     const here = slotBeat(i, b), next = i + 1 === b.slots ? b.beats : slotBeat(i + 1, b);
-    this.time += ((next - here) * 60) / this.bpm;
+    this.time += ((next - here) * 60) / (this.bpm * (b.rate || 1));
     if (++this.slot < b.slots) return;
     this.slot = 0;
     if (this.counting) { this.counting = false; return; }
