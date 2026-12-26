@@ -1,6 +1,7 @@
 // Ties it together: addresses, Back, the slide-over panel, taps, and offline updates.
 import { loadBook, book, scaleById } from './data.js';
 import { store, onChange } from './store.js';
+import { currentTask } from './tasks.js';
 import { setStatus, answerReview, dayKey, reviewsToday, statusOf, STATUSES, STATUS_NAMES } from './review.js';
 import { tapNotes, stopTaps } from './audio.js';
 import { midiOf, moveScale, scaleRun, pretty } from './music.js';
@@ -181,7 +182,7 @@ const ACTIONS = {
   status: (el) => changeStatus(el.dataset.id, el.dataset.to),
   review: (el) => { const { id, how } = el.dataset, day = dayKey(); const value = answerReview(store.item(id), how, day); const days = Math.round((new Date(value.due) - new Date(day)) / 86400000); changeItem(id, value, `${itemInfo(id).title}: back in ${days} days`, { id, day, time: Date.now(), review: how }); },
   best: (el) => { const { id } = el.dataset, item = store.item(id), bpm = live.main.player.tempo; if (item.best && bpm <= item.best.bpm) { toast(`Your best is already ${item.best.bpm} bpm`); return; } changeItem(id, { ...item, best: { bpm, date: dayKey() } }, `New best tempo: ${bpm} bpm`); },
-  week: (el) => { const before = store.settings.week, w = Number(el.dataset.week); store.set({ week: w }); toast(`You are on week ${w}: ${book.plan[w - 1].focus}`, 'Undo', () => store.set({ week: before })); main.scrollTo({ top: 0 }); },
+  task: (el) => { const before = currentTask().id, id = el.dataset.task; store.set({ task: id }); toast(`Now working on: ${currentTask().title}`, 'Undo', () => store.set({ task: before })); main.scrollTo({ top: 0 }); },
   strum: (el) => tapNotes([el.dataset.frets.split('.').map((f, i) => (f === 'x' ? null : { string: 6 - i, fret: +f, midi: midiOf(6 - i, +f) })).filter(Boolean)], { spread: 0.035, vel: 0.5 }),
   note: (el) => { const st = +el.dataset.string, f = +el.dataset.fret; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 350); tapNotes([[{ string: st, fret: f, midi: midiOf(st, f) }]]); },
   scale: (el) => playScale(el.closest('[data-scale]')),

@@ -39,20 +39,18 @@ export function reviewsToday(items, today) {
     .sort(([a, x], [b, y]) => (x.due < y.due ? -1 : x.due > y.due ? 1 : a < b ? -1 : 1))
     .slice(0, Math.max(0, MAX_REVIEWS - done)).map(([id]) => id);
 }
-export function weekItems(week) {
-  return [...week.shapes.flatMap((s) => s.chords.map((c) => 'ch:' + c)), ...week.exercises.map((n) => 'ex:' + n)];
+export function taskProgress(task, items) {
+  return { done: task.items.filter((id) => statusOf(items[id]) === 'complete').length, total: task.items.length };
 }
-export function weekProgress(week, items) {
-  const ids = weekItems(week);
-  return { done: ids.filter((id) => statusOf(items[id]) === 'complete').length, total: ids.length };
-}
-export function todayPlan(week, items, today) {
+export function todayPlan(task, items, today) {
   const reviews = reviewsToday(items, today);
   const pair = dayNumber(today) % 2 ? ['ex:11', 'ex:13'] : ['ex:13', 'ex:11'];
   const warmup = pair.find((id) => !reviews.includes(id)) || pair[0];
-  const open = week.exercises.map((n) => 'ex:' + n).filter((id) => statusOf(items[id]) !== 'complete');
-  const next = open.find((id) => !reviews.includes(id)) || null;
-  const chords = weekItems(week).filter((id) => id.startsWith('ch:') && statusOf(items[id]) !== 'complete' && !reviews.includes(id));
-  const p = weekProgress(week, items);
-  return { warmup, reviews, next, chords, weekDone: p.done === p.total, minutes: { warmup: 3, review: 3, main: 17 - 3 * reviews.length } };
+  const open = task.items.filter((id) => statusOf(items[id]) !== 'complete' && !reviews.includes(id));
+  const work = open.filter((id) => !id.startsWith('ch:'));
+  // A song you have started comes before one you have not.
+  if (task.songs) work.sort((a, b) => (statusOf(items[b]) === 'learning') - (statusOf(items[a]) === 'learning'));
+  const next = work.find((id) => id !== warmup) || work[0] || null;
+  const p = taskProgress(task, items);
+  return { warmup, reviews, next, chords: open.filter((id) => id.startsWith('ch:')), taskDone: p.total > 0 && p.done === p.total, minutes: { warmup: 3, review: 3, main: 17 - 3 * reviews.length } };
 }

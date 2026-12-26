@@ -148,7 +148,7 @@ p .chord { min-height: 0; padding: 12px 4px; margin: -12px 0; min-width: 0; }
 .toggle { display: inline-flex; align-items: center; gap: 14px; min-height: 52px; font-weight: 700; } .toggle::before { content: ""; width: 60px; height: 34px; border-radius: 17px; background: radial-gradient(circle at 17px 50%, #fff 13px, transparent 13.500px) #8A9EA2; } .toggle[aria-pressed="true"]::before { background: radial-gradient(circle at 43px 50%, #fff 13px, transparent 13.500px) var(--teal); }
 @media (max-width: 600px) { .hero h1 { font-size: 46px; } .hero > div { max-width: none; } .hero .rosette { opacity: .28; } .c2 { font-size: 21px; } .how, .logrow { grid-template-columns: 1fr; } .t-row { gap: 8px; padding-left: 10px; } .t-min { width: 54px; } #top .side { min-width: 0; } #top .mid { display: none; } #top { justify-content: space-between; } }
 .page p a:not(.btn) { display: inline-block; min-width: 44px; padding: 10px 4px; margin: -10px -4px; text-align: center; }
-.page .day p a { margin: -10px -9px; } .page p a.chord { padding: 14px 4px; margin: -14px -2px; }
+.page .day p a { margin: -10px -9px; } .page .day p a[href="#/songs"] { margin: -10px 0; padding: 10px 0; } .page p a.chord { padding: 14px 4px; margin: -14px -2px; }
 .segment svg { flex: none; } .t-min { white-space: nowrap; }
 @media (max-width: 899px) { .ex-foot { grid-template-columns: 1fr; } .segment { max-width: none; } .day { grid-template-columns: repeat(2, 1fr); } .hero .rosette { right: -120px; } .hero > div { max-width: 66%; } }
 @media (max-width: 600px) { .day { grid-template-columns: 1fr; } .hero > div { max-width: none; } .chordcard.small { width: 112px; } .shapes { gap: 4px 6px; } }
@@ -203,3 +203,18 @@ body.reading #top, body.reading #tabs { display: none; } body.reading #main { ov
 .reader.bare .rd-bar { opacity: 0; visibility: hidden; }
 .rd-marks { position: absolute; right: calc(12px + var(--r)); bottom: calc(76px + var(--b)); width: min(400px, calc(100% - 24px)); max-height: 60%; overflow-y: auto; background: #fff; border-radius: 20px; padding: 18px; box-shadow: 0 8px 32px #0005; } .rd-marks h3 { color: var(--teal); } .rd-marks li { display: flex; border-bottom: 1px solid var(--edge); } .rd-marks li button:first-child { flex: 1; text-align: left; } .rd-marks form { display: flex; gap: 8px; margin-top: 12px; } .rd-marks form input { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 1.5px solid #9FB4B8; border-radius: 14px; }
 @media (max-width: 480px) { #tabs a { font-size: 15px; } #tabs svg { width: 48px; } }
+
+/* Core tasks */
+.w-ex > div { flex: 1; } .w-ex > div a { display: flex; align-items: center; min-height: 52px; color: var(--ink); font-weight: 600; text-decoration: none; }
+.w-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+
+/* iPadOS can tint or fade the top edge of a web app, using the page color or a fixed bar at the edge.
+   So the page behind the top bar is teal, the bar is fixed, and its words sit a little lower. */
+:root { --lift: 0px; --bar: calc(54px + var(--t) + var(--lift)); }
+@media (display-mode: standalone), (display-mode: fullscreen) { :root { --lift: 12px; } }
+html, body { background-color: var(--teal); } body { padding-top: var(--bar); }
+#main, #dock, #tabs { background-color: #fff; }
+#top { position: fixed; top: 0; left: 0; right: 0; height: var(--bar); padding-top: calc(4px + var(--t) + var(--lift)); }
+.pn-top { padding-top: calc(4px + var(--t) + var(--lift)); }
+body.bare, body.full, body.reading { padding-top: 0; } body.reading { background-color: #fff; } html:has(body.reading) { background-color: #fff; }
+.rd-top { top: calc(8px + var(--t) + var(--lift)); }

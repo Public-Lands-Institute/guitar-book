@@ -1,6 +1,6 @@
 # Guitar Book
 
-A guitar practice app for the iPad: chords, scales, 41 exercises with playable tab, progressions, and an eight week plan with reviews. It is plain HTML, CSS and JavaScript with no build step, and it works offline after the first visit.
+A guitar practice app for the iPad: chords, scales, 41 exercises with playable tab, progressions, and a practice plan of core tasks with reviews. It is plain HTML, CSS and JavaScript with no build step, and it works offline after the first visit.
 
 ## Try it on a computer
 
