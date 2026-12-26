@@ -22,7 +22,10 @@ const ROUTES = {
   reference: [() => chordsScreen(), 'reference', true], chords: [chordsScreen, 'reference', true], chord: [chordScreen, 'reference', true],
   scales: [scalesScreen, 'reference', true], scale: [scaleScreen, 'reference', true], fretboard: [fretboardScreen, 'reference', true], 'how-to-read': [howToScreen, 'reference', true],
 };
-const TABS = [['plan', 'Plan'], ['exercises', 'Exercises'], ['progressions', 'Progressions'], ['reference', 'Reference']];
+const TABS = [
+  ['plan', 'Plan', 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'], ['exercises', 'Exercises', 'M9 18V6l11-2v12M9 18a3 2.500 0 1 1-6 0a3 2.500 0 1 1 6 0M20 16a3 2.500 0 1 1-6 0a3 2.500 0 1 1 6 0'],
+  ['progressions', 'Progressions', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], ['reference', 'Reference', 'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2c2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14'],
+];
 
 // An address is #/main or #/main~panel, for example #/exercise/24~chord/E7
 function parse(hash = location.hash) {
@@ -76,7 +79,7 @@ function chrome() {
   $('#top').innerHTML = `<div class="side">${root && !index ? '' : root && index ? '<button data-act="back">&lsaquo; Back</button>' : '<button data-act="back">&lsaquo; Back</button>'}</div><div class="mid">${s.tag || ''}</div>
     <div class="side">${s.ref ? '' : '<button data-act="open-ref" aria-label="Open the reference panel">Chords and scales</button>'}<a href="#/log" aria-label="Practice log">Log</a><a href="#/settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6h10m6 0h2M3 12h3m6 0h9M3 18h10m6 0h2" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><g fill="none" stroke="currentColor" stroke-width="2.400"><circle cx="16" cy="6" r="2.600"/><circle cx="9" cy="12" r="2.600"/><circle cx="16" cy="18" r="2.600"/></g></svg></a></div>`;
   const due = reviewsToday(store.items, dayKey()).length;
-  $('#tabs').innerHTML = TABS.map(([r, t]) => `<a href="#/${r}" data-tab="1" ${mainScreen.tab === r ? 'aria-current="page"' : ''}>${t}${r === 'plan' && due ? `<span class="badge" aria-label="${due} reviews due">${due}</span>` : ''}</a>`).join('');
+  $('#tabs').innerHTML = TABS.map(([r, t, d]) => `<a href="#/${r}" data-tab="1" ${mainScreen.tab === r ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>${t}${r === 'plan' && due ? `<span class="badge" aria-label="${due} reviews due">${due}</span>` : ''}</a>`).join('');
   if (store.settings.badge && navigator.setAppBadge) (due ? navigator.setAppBadge(due) : navigator.clearAppBadge()).catch(() => {});
 }
 function go(address, { replace = false } = {}) {

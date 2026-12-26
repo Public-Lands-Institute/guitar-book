@@ -25,7 +25,7 @@ svg text { font-family: "Book Accidentals", "Roboto Condensed", sans-serif; }
 .band h1 { font-size: 36px; } .band p { margin-top: 4px; }
 .band .tag { color: var(--must); font-weight: 700; }
 #top + #main:not(:has(.band)):not(:has(.cover)) { border-top: 5px solid var(--must); }
-.page { max-width: 1240px; margin: 0 auto; padding: 18px calc(24px + var(--r)) 32px calc(24px + var(--l)); }
+.page { max-width: 1500px; margin: 0 auto; padding: 18px calc(24px + var(--r)) 32px calc(24px + var(--l)); }
 .rule { display: flex; align-items: center; gap: 14px; color: var(--teal); font-size: 23px; margin: 30px 0 12px; }
 .rule:first-child { margin-top: 6px; }
 .rule::before { content: ""; order: 1; flex: 1; height: 1.5px; background: var(--teal); }
@@ -153,3 +153,39 @@ p .chord { min-height: 0; padding: 12px 4px; margin: -12px 0; min-width: 0; }
 @media (max-width: 899px) { .ex-foot { grid-template-columns: 1fr; } .segment { max-width: none; } .day { grid-template-columns: repeat(2, 1fr); } .hero .rosette { right: -120px; } .hero > div { max-width: 66%; } }
 @media (max-width: 600px) { .day { grid-template-columns: 1fr; } .hero > div { max-width: none; } .chordcard.small { width: 112px; } .shapes { gap: 4px 6px; } }
 .best-b { margin: 8px 0; }
+
+/* Full screen. An installed iPad app needs 100vh, since the other units can leave a strip at the bottom. */
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; } }
+.ex-page { max-width: none; }
+body.full #top, body.full #tabs { display: none; }
+body.full::before { content: ""; flex: none; height: var(--t); background: var(--teal); }
+body.full #main { border-top: 0 !important; }
+body.full #dock { padding-bottom: calc(10px + var(--b)); }
+body.full #toast { bottom: calc(100px + var(--b)); }
+.p-tog .p-full { display: flex; align-items: center; justify-content: center; flex: 0 0 52px !important; padding: 0 !important; color: var(--teal); }
+.p-tog .p-full[aria-pressed="true"] { color: #fff; }
+
+/* Softer, more modern surfaces, in the book's own colors. */
+:root { --round: 16px; --soft: 0 1px 2px #0E5A6814, 0 6px 20px #0E5A681C; --edge: #D3DFE1; }
+.band { border-bottom-width: 4px; } .hero { border-bottom-width: 4px; }
+.rule::before { height: 2px; border-radius: 1px; background: var(--edge); }
+#top button, #top a { border-radius: 22px; padding: 0 12px; } #top button:active, #top a:active { background: #ffffff26; }
+#tabs { border-top: 0; box-shadow: 0 -1px 0 var(--edge), 0 -6px 18px #0E5A6812; z-index: 1; }
+#tabs a { border-top: 0; min-height: 64px; gap: 1px; font-size: 16px; } #tabs a[aria-current] svg { background: var(--must); color: var(--ink); }
+#tabs svg { width: 58px; height: 32px; padding: 3px 0; border-radius: 16px; transition: background .2s; } #tabs .badge { left: calc(50% + 16px); background: var(--ink); color: #fff; }
+.today, .week, .strumcard, .panelbox, .day > div, .step, .chart, .scrollx:has(> .keys) { border-radius: var(--round); }
+.today { border: 0; overflow: hidden; box-shadow: var(--soft); } .today-h { padding: 14px 20px; } .t-row:last-child { border-bottom: 0; } .today .panelbox { border-radius: 0; }
+.week { border: 1px solid var(--edge); box-shadow: var(--soft); padding: 18px 20px; } .week.mine { border: 2px solid var(--teal); padding-left: 24px; overflow: hidden; } .bar { border-radius: 4px; overflow: hidden; } .bar i { border-radius: 4px; }
+.day > div, .panelbox { overflow: hidden; padding: 16px 18px; }
+.strumcard { border: 1px solid var(--edge); border-left: 8px solid var(--must); box-shadow: var(--soft); padding: 16px 18px 8px; } .sr-ch { border-bottom-color: var(--edge); }
+.chart { border: 1px solid var(--edge); overflow: hidden; box-shadow: var(--soft); } .chart > * { outline-color: var(--edge); }
+.scrollx:has(> .keys) { box-shadow: var(--soft); } .keys { border: 0; } .keys th, .keys td { height: 50px; }
+.exlist { gap: 12px 16px; } .exrow { border: 1px solid var(--edge); border-radius: var(--round); padding: 4px 6px 4px 14px; box-shadow: 0 1px 2px #0E5A6814; } .exrow:active { background: var(--pale); }
+.segment, .subnav { border: 0; border-radius: 14px; background: var(--pale); padding: 4px; gap: 4px; } .segment button, .subnav a { border: 0 !important; border-radius: 11px; }
+.segment [aria-pressed="true"] { background: #fff; color: var(--teal); box-shadow: 0 1px 5px #0E5A6838; }
+.btn, .answers button { border-radius: 24px; padding: 6px 22px; } .notebox input, .search input { border: 1.5px solid #9FB4B8; border-radius: 14px; }
+#dock { background: #fff; border-top: 0; box-shadow: 0 -1px 0 var(--edge), 0 -8px 24px #0E5A681F; z-index: 2; padding-top: 10px; padding-bottom: 10px; }
+.p-play { width: 72px; border-radius: 28px; } .p-tempo button, .p-tog button { border: 0; border-radius: 25px; background: var(--pale); padding: 0 16px; } .p-tog [aria-pressed="true"], .p-tog .hot { background: var(--teal); }
+#panel { border-radius: 22px 0 0 22px; overflow: hidden; } #toast { border-radius: 26px; box-shadow: 0 6px 24px #0004; } .tb-bg { rx: 12px; }
+@media (max-width: 899px) { .p-tog button { padding: 0 6px; } }
+@media (max-width: 620px) { #panel { border-radius: 0; } }
