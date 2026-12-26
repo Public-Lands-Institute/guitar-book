@@ -18,6 +18,7 @@ export function itemInfo(id) {
   if (kind === 'ex') { const e = exercise(key); return e && { title: e.title, number: e.number, link: `<a href="#/exercise/${e.number}">${esc(e.title)}</a>` }; }
   if (kind === 'ch') return { title: pretty(key) + ' chord', link: refLink(route('chord', key), esc(pretty(key)) + ' chord') };
   if (kind === 'sc') { const s = scaleById(key); return s && { title: s.title, link: refLink(route('scale', key), esc(s.title)) }; }
+  if (kind === 'so') { const s = store.songs[key]; return s ? { title: s.title, link: `<a href="#/song/${key}">${esc(s.title)}</a>` } : null; }
   return null;
 }
 export const chipInner = (id) => { const st = statusOf(store.items[id]); return statusIcon(st); };

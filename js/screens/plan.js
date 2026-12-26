@@ -34,7 +34,7 @@ function weekCard(w) {
 }
 export function planScreen() {
   const ex = (n) => `<a href="#/exercise/${n}">${n}</a>`;
-  const day = [['Warm up', 3, `Exercise ${ex(11)} or ${ex(13)}, slowly.`], ['New shapes', 5, 'Only the chords listed for this week.'], ['Exercises', 8, 'One or two of this week, with a metronome.'], ['Play', 4, 'Something you already know and enjoy.']];
+  const day = [['Warm up', 3, `Exercise ${ex(11)} or ${ex(13)}, slowly.`], ['New shapes', 5, 'Only the chords listed for this week.'], ['Exercises', 8, 'One or two of this week, with a metronome.'], ['Play', 4, 'Something you already know and enjoy, such as one of your <a href="#/songs">songs</a>.']];
   return { title: 'Plan', live: true, html: `<div class="cover hero"><div><h1>GUITAR</h1><p class="c2">Chords, Scales and Exercises</p><p>Standard tuning, with fingerstyle, flatpicking, blues, bluegrass and Spanish material</p></div>${rosette()}</div>
     <div class="page">${todayCard()}
     ${heading('Every day', 'Twenty minutes a day for eight weeks, then pick your own path')}<div class="day">${day.map(([t, m, s]) => `<div><p><b class="dt">${t}</b><span>${m} min</span></p><p>${s}</p></div>`).join('')}</div>

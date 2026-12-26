@@ -18,6 +18,8 @@ Then open http://localhost:8000
 - `js/store.js`: saves progress on the device
 - `js/draw.js`: chord boxes, fretboards and tab
 - `js/player.js`, `js/ui.js`, `js/screens/`, `js/app.js`: what you see
+- `js/library.js`, `js/screens/songs.js`: your own PDFs. They are stored only on the device. Never add PDFs to this repository.
+- `vendor/pdfjs`: PDF.js by Mozilla, Apache License 2.0
 - `sw.js`: offline copy and automatic updates. Add any new file to the list at the top.
 
 Fonts: Archivo Black and Roboto Condensed, under the SIL Open Font License (see `fonts`).

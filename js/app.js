@@ -9,6 +9,7 @@ import { exercisesScreen, exerciseScreen, bestInner } from './screens/exercises.
 import { planScreen } from './screens/plan.js';
 import { progressionsScreen, progressionScreen, keysScreen } from './screens/progressions.js';
 import { chordsScreen, chordScreen, scalesScreen, scaleScreen, fretboardScreen, howToScreen } from './screens/reference.js';
+import { songsScreen, songScreen, songDetailsScreen } from './screens/songs.js';
 import { settingsScreen, logScreen, coverScreen } from './screens/more.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -17,6 +18,7 @@ const app = { dock, offline: 'checking', offlineText: () => ({ ready: 'Ready off
 
 const ROUTES = {
   plan: [planScreen, 'plan'], cover: [coverScreen, 'plan'], settings: [() => settingsScreen(app), 'plan'], log: [logScreen, 'plan'],
+  songs: [songsScreen, 'songs'], song: [songScreen, 'songs'], 'song-details': [songDetailsScreen, 'songs'],
   exercises: [exercisesScreen, 'exercises'], exercise: [exerciseScreen, 'exercises'],
   progressions: [progressionsScreen, 'progressions'], progression: [progressionScreen, 'progressions'], keys: [keysScreen, 'progressions', true],
   reference: [() => chordsScreen(), 'reference', true], chords: [chordsScreen, 'reference', true], chord: [chordScreen, 'reference', true],
@@ -24,7 +26,8 @@ const ROUTES = {
 };
 const TABS = [
   ['plan', 'Plan', 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'], ['exercises', 'Exercises', 'M9 18V6l11-2v12M9 18a3 2.500 0 1 1-6 0a3 2.500 0 1 1 6 0M20 16a3 2.500 0 1 1-6 0a3 2.500 0 1 1 6 0'],
-  ['progressions', 'Progressions', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], ['reference', 'Reference', 'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2c2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14'],
+  ['progressions', 'Progressions', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  ['songs', 'Songs', 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7'], ['reference', 'Reference', 'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2c2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14'],
 ];
 
 // An address is #/main or #/main~panel, for example #/exercise/24~chord/E7
@@ -55,7 +58,8 @@ function show(restore) {
     live.main = mainScreen.mount?.(main, app) || null;
     main.scrollTop = saved ? saved.m : 0;
     document.body.classList.toggle('docked', !dock.hidden);
-    document.body.classList.toggle('bare', !!mainScreen.bare);
+    if (mainScreen.reader) toastEl.hidden = true;
+    document.body.classList.toggle('bare', !!mainScreen.bare); document.body.classList.toggle('reading', !!mainScreen.reader);
     if (!want.panel) main.focus({ preventScroll: true });
   }
   if (want.panel !== now.panel) {
@@ -204,7 +208,7 @@ document.addEventListener('change', (e) => {
 // A new day may have started while the app was in the background.
 let shownDay = dayKey();
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (app.update && !live.main?.player?.clock.playing) location.reload(); return; }
+  if (document.hidden) { if (app.update && !mainScreen?.reader && !live.main?.player?.clock.playing) location.reload(); return; }
   if (shownDay !== dayKey()) { shownDay = dayKey(); if (now.main === 'plan') { const t = main.scrollTop; main.innerHTML = build('plan').html; main.scrollTop = t; } chrome(); }
   askForUpdate();
 });
@@ -224,6 +228,7 @@ async function offline() {
   try { await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); const reg = await navigator.serviceWorker.ready; reg.active.postMessage('status'); setTimeout(askForUpdate, 1500); } catch (e) { console.warn('Offline copy not available', e); setOffline('failed'); }
 }
 
+Object.assign(app, { toast, go });
 try {
   await loadBook();
   history.scrollRestoration = 'manual';

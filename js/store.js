@@ -1,15 +1,21 @@
 // Everything the app remembers. Kept apart from the app's own files, so an update never touches it.
 const KEY = 'guitar-book-progress', SAFE = KEY + '-before-load';
-const blank = () => ({ version: 1, items: {}, log: [], settings: { week: 1, loop: true, click: true, guitar: true, big: false, badge: false } });
+const blank = () => ({ version: 1, items: {}, songs: {}, log: [], settings: { week: 1, loop: true, click: true, guitar: true, big: false, badge: false } });
 
 function clean(raw) {
   const b = blank();
   if (!raw || typeof raw !== 'object' || typeof raw.items !== 'object' || !raw.items || !Array.isArray(raw.log)) return null;
   const items = {};
-  for (const [k, v] of Object.entries(raw.items)) if (/^(ex|ch|sc):/.test(k) && v && typeof v === 'object' && !Array.isArray(v)) items[k] = v;
+  for (const [k, v] of Object.entries(raw.items)) if (/^(ex|ch|sc|so):/.test(k) && v && typeof v === 'object' && !Array.isArray(v)) items[k] = v;
   const settings = { ...b.settings, ...raw.settings };
   if (!(settings.week >= 1 && settings.week <= 8)) settings.week = 1;
-  return { ...raw, version: 1, items, log: raw.log.filter((e) => e && typeof e.id === 'string' && typeof e.day === 'string'), settings };
+  const songs = {};
+  for (const [k, v] of Object.entries(raw.songs || {})) {
+    if (!/^[0-9a-f]{16}$/.test(k) || !v || typeof v.title !== 'string') continue;
+    const whole = (n, or) => (Number.isInteger(n) && n > 0 ? n : or), pages = whole(v.pages, 1);
+    songs[k] = { ...v, artist: String(v.artist || ''), folder: String(v.folder || ''), pages, page: Math.min(pages, whole(v.page, 1)), added: Number(v.added) || 0, marks: (Array.isArray(v.marks) ? v.marks : []).filter((m) => m && whole(m.page, 0)).map((m) => ({ page: m.page, name: String(m.name) })) };
+  }
+  return { ...raw, version: 1, songs, items, log: raw.log.filter((e) => e && typeof e.id === 'string' && typeof e.day === 'string'), settings };
 }
 function read() {
   const text = localStorage.getItem(KEY);
@@ -23,6 +29,9 @@ const listeners = new Set();
 export const onChange = (f) => listeners.add(f);
 export const store = {
   get items() { return state.items; }, get log() { return state.log; }, get settings() { return state.settings; },
+  get songs() { return (state.songs ||= {}); },
+  // null removes a song along with its progress and log lines.
+  setSong(id, value, quiet) { if (value) this.songs[id] = value; else { delete this.songs[id]; delete state.items['so:' + id]; state.log = state.log.filter((e) => e.id !== 'so:' + id); } this.save(quiet); },
   item: (id) => state.items[id] || {},
   save(quiet = false) {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { console.error('Could not save progress', e); listeners.forEach((f) => f('failed')); return; }
