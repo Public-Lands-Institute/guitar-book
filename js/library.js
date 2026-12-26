@@ -28,6 +28,12 @@ export function guessName(fileName) {
 }
 
 let lib = null;
+// Looks for tab the app can play. Gives null when this PDF does not hold any.
+export async function playableTab(doc) {
+  const [{ readTab, tabSong }, m] = await Promise.all([import('./tabreader.js'), lib]);
+  const tab = await readTab(doc, m.OPS);
+  return tab.playable ? { tab, ...tabSong(tab) } : null;
+}
 export async function openPdf(bytes) {
   lib ||= import('../vendor/pdfjs/pdf.min.js').then((m) => { m.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.js', import.meta.url).href; return m; }).catch((e) => { lib = null; throw e; });
   const at = (p) => new URL('../vendor/pdfjs/' + p, import.meta.url).href;

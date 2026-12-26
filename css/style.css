@@ -224,3 +224,14 @@ body.bare, body.full, body.reading { padding-top: 0; } body.reading { background
 
 /* Long song titles wrap to two smaller lines in the reader instead of being cut short */
 .rd-bar b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 18px; line-height: 1.15; }
+
+/* Playing a song from its PDF */
+.rd-bar .rd-play { background: var(--must); color: var(--ink); border-radius: 23px; padding: 0 18px; }
+.rd-over { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .rd-over > div { position: absolute; border-radius: 14px; }
+.rd-now { background: #0E5A681F; } .rd-sel { background: #E9AE2E33; }
+.rd-now i { position: absolute; top: 0; bottom: 0; width: 20px; margin-left: -10px; border-radius: 10px; background: #E9AE2E80; }
+.p-tog .p-done { color: #fff; background: var(--ink); } body.song-play .p-full { display: none !important; }
+body.song-play #top, body.song-play #tabs { display: none; } body.song-play #dock { padding-bottom: calc(10px + var(--b)); } body.song-play #toast { bottom: calc(150px + var(--b)); }
+body.song-play .rd-stage { bottom: 0; } body.song-play .rd-bot { bottom: 8px; }
+body.song-play.full::before { display: none; }
+@media (max-width: 600px) { .rd-bot { gap: 2px; } .rd-bot .rd-n { display: none; } .rd-bot button { padding: 0 6px; font-size: 17px; } .rd-bar .rd-play { padding: 0 14px; } body.song-play .p-tog { flex-wrap: wrap; } body.song-play .p-tog button { flex: 1 1 28%; } }

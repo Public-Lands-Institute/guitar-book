@@ -11,8 +11,8 @@ const FULL = line('M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'), SMALL = line('M4 9h
 
 export class Player {
   // view needs mark, clear and setRange. onTempo is told about every change so the last tempo is remembered.
-  constructor(dock, { song, view, id, tempo, scroller, onTempo }) {
-    Object.assign(this, { dock, song, view, id, scroller, onTempo });
+  constructor(dock, { song, view, id, tempo, scroller, onTempo, log = true }) {
+    Object.assign(this, { dock, song, view, id, scroller, onTempo, log });
     this.range = null; this.picking = null; this.lock = null;
     this.clock = new Transport({
       onStep: (b, s, sound) => { this.count(null); const line = view.mark(b, s, sound); if (line) this.follow(line); },
@@ -79,7 +79,7 @@ export class Player {
   bank() {
     if (!this.started) return;
     const seconds = Math.round((Date.now() - this.started) / 1000); this.started = null;
-    if (seconds >= 10) store.addLog({ id: this.id, day: dayKey(), time: Date.now(), bpm: this.clock.bpm, seconds });
+    if (this.log && seconds >= 10) store.addLog({ id: this.id, day: dayKey(), time: Date.now(), bpm: this.clock.bpm, seconds });
   }
   count(n) { if (this.counted === n) return; this.counted = n; const b = this.q('play'); if (n) b.innerHTML = `<span class="p-count">${n}</span>`; else b.innerHTML = this.clock.playing ? STOP : PLAY; }
   follow(line) {

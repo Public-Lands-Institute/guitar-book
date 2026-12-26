@@ -1,5 +1,6 @@
 import { store } from '../store.js';
-import { getFile, putFile, removeFile, storedIds, idFor, guessName, openPdf, drawPage } from '../library.js';
+import { getFile, putFile, removeFile, storedIds, idFor, guessName, openPdf, drawPage, playableTab } from '../library.js';
+import { Player } from '../player.js';
 import { dayKey, statusOf } from '../review.js';
 import { esc } from '../draw.js';
 import { titleBand, heading, chip, segment, reviewBox } from '../ui.js';
@@ -93,9 +94,9 @@ export function songScreen(id, params) {
   return {
     title: s.title, reader: true, html: `<div class="reader"><div class="rd-stage" aria-label="Sheet music"><p class="rd-msg">Opening</p></div>
       <div class="rd-bar rd-top"><button data-act="back">&lsaquo; Back</button><b>${esc(s.title)}</b><button data-act="open-ref">Chords</button><a href="#/song-details/${id}">Details</a></div>
-      <div class="rd-bar rd-bot"><button data-r="prev" aria-label="Previous page">&lsaquo;</button><input type="range" min="1" max="${s.pages}" value="1" aria-label="Page"><button data-r="next" aria-label="Next page">&rsaquo;</button><span class="rd-n"></span><button data-r="marks">Bookmarks</button></div>
+      <div class="rd-bar rd-bot"><button data-r="prev" aria-label="Previous page">&lsaquo;</button><input type="range" min="1" max="${s.pages}" value="1" aria-label="Page"><button data-r="next" aria-label="Next page">&rsaquo;</button><span class="rd-n"></span><button data-r="marks">Bookmarks</button><button class="rd-play" data-r="play" hidden>Play</button></div>
       <div class="rd-marks" hidden></div></div>`,
-    mount(el) {
+    mount(el, app) {
       const $ = (q) => el.querySelector(q), stage = $('.rd-stage'), root = $('.reader'), slider = $('input[type=range]'), box = $('.rd-marks');
       let doc = null, page = Math.min(s.pages, Math.max(1, parseInt(params.get('page'), 10) || s.page || 1)), two = false, gone = false, job = 0, started = Date.now(), lock = null;
       const cache = new Map();
@@ -114,12 +115,40 @@ export function songScreen(id, params) {
         const want = two && page < s.pages ? [page, page + 1] : [page];
         try {
           const cs = await Promise.all(want.map(sheet)); if (gone || my !== job) return;
-          stage.replaceChildren(...cs); stage.dataset.page = page;
+          stage.replaceChildren(...cs, over); stage.dataset.page = page; shown = want; paint();
           const step = two ? 2 : 1, near = []; for (const k of [page + step, page + step + 1, page - step, page - step + 1]) if (k >= 1 && k <= s.pages && (two || k === page + 1 || k === page - 1)) near.push(k);
           for (const k of near) { await sheet(k); if (gone || my !== job) return; }
           for (const k of cache.keys()) if (Math.abs(k - page) > 4) cache.delete(k);
         } catch (e) { if (gone || my !== job) return; console.error(e); stage.innerHTML = '<p class="rd-msg">This page could not be drawn.</p>'; }
       }
+      // Playing the tab inside the PDF. The bar and the note being played are marked on the page itself.
+      const over = document.createElement('div'); over.className = 'rd-over'; over.setAttribute('aria-hidden', 'true');
+      let music = null, player = null, shown = [], at = null, range = null, first = null;
+      const place = (bar) => {
+        const i = shown.indexOf(bar.page), c = stage.querySelectorAll('canvas')[i]; if (!c) return null;
+        const r = c.getBoundingClientRect(), s0 = stage.getBoundingClientRect(), b = bar.box;
+        return { left: r.left - s0.left + b.l * r.width, top: r.top - s0.top + b.t * r.height, width: (b.r - b.l) * r.width, height: (b.b - b.t) * r.height, x: (f) => (f - b.l) * r.width };
+      };
+      function paint() {
+        over.innerHTML = ''; if (!player) return;
+        const box = (n, cls) => { const p = place(music.tab.bars[n]); if (!p) return null; const d = document.createElement('div'); d.className = cls; d.style.cssText = `left:${p.left}px;top:${p.top}px;width:${p.width}px;height:${p.height}px`; over.append(d); return [d, p]; };
+        if (range) for (let n = range[0]; n <= range[1]; n++) box(n, 'rd-sel'); else if (first !== null) box(first, 'rd-sel');
+        if (!at) return;
+        const now = box(at[0], 'rd-now'); if (!now) return;
+        const st = music.song.bars[at[0]].steps[at[1]] || at[2]; if (st) { at[2] = st; const m = document.createElement('i'); m.style.left = now[1].x(st.at) + 'px'; now[0].append(m); }
+      }
+      const pageView = {
+        mark(b, s, sound) { if (sound || !at || at[0] !== b) at = [b, s, null]; const p = music.tab.bars[b].page; if (!shown.includes(p)) { if (page !== p) show(p); } else paint(); return null; },
+        clear() { at = null; paint(); }, setRange(r, pick = null) { range = r; first = pick; paint(); },
+      };
+      const closePlayer = () => { if (!player) return; player.destroy(); player = null; at = range = first = null; paint(); root.classList.remove('playing'); document.body.classList.remove('song-play'); $('.rd-play').textContent = 'Play'; };
+      function openPlayer() {
+        document.body.classList.add('song-play'); root.classList.add('playing'); $('.rd-play').textContent = 'Stop playing';
+        player = new Player(app.dock, { song: music.song, view: pageView, id: 'so:' + id, tempo: store.songs[id].tempo || music.tempo, scroller: el, log: false, onTempo: (bpm) => store.setSong(id, { ...store.songs[id], tempo: bpm }, true) });
+        const done = document.createElement('button'); done.className = 'p-done'; done.textContent = 'Done'; done.onclick = () => { closePlayer(); bars(true); }; app.dock.querySelector('.p-tog').append(done);
+        hold(); bars(false); app.toast('Tap any bar to play from there', null, null, 3500);
+      }
+      const barAt = (e) => { if (!player) return -1; const s0 = stage.getBoundingClientRect(), x = e.clientX - s0.left, y = e.clientY - s0.top; return music.tab.bars.findIndex((b) => { const p = place(b); return p && x >= p.left && x < p.left + p.width && y >= p.top && y < p.top + p.height; }); };
       const turn = (d) => { const n = page + d * (two ? 2 : 1); if (n < 1 && page === 1) return; if (n > s.pages) return; show(n); };
       const marks = () => {
         const m = store.songs[id].marks || [], here = m.find((k) => k.page === page);
@@ -132,7 +161,7 @@ export function songScreen(id, params) {
       root.addEventListener('pointerdown', hold, true);
       const flip = (d) => { hold(); bars(false); turn(d); };
       const bars = (on) => { root.classList.toggle('bare', !on); if (!on) box.hidden = true; };
-      root.addEventListener('click', (e) => { const r = e.target.closest('[data-r]')?.dataset.r; if (r === 'next') turn(1); if (r === 'prev') turn(-1); if (r === 'marks') { box.hidden = !box.hidden; if (!box.hidden) marks(); } });
+      root.addEventListener('click', (e) => { const r = e.target.closest('[data-r]')?.dataset.r; if (r === 'next') turn(1); if (r === 'prev') turn(-1); if (r === 'play') { if (player) closePlayer(); else openPlayer(); } if (r === 'marks') { box.hidden = !box.hidden; if (!box.hidden) marks(); } });
       slider.oninput = () => { $('.rd-n').textContent = `${slider.value} of ${s.pages}`; }; slider.onchange = () => show(+slider.value);
       // Tap the right side for the next page, the left for the one before, the middle for the controls. Swipes work too.
       let down = null, fingers = 0;
@@ -145,6 +174,7 @@ export function songScreen(id, params) {
         if (zoomed) return;
         if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) return flip(dx < 0 ? 1 : -1);
         if (Math.hypot(dx, dy) > 12) return;
+        const hit = barAt(e); if (hit >= 0) { player.tapBar(hit); return; }
         const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
         if (x > 0.65) flip(1); else if (x < 0.35) flip(-1); else bars(root.classList.contains('bare'));
       };
@@ -165,10 +195,11 @@ export function songScreen(id, params) {
         doc = await openPdf(bytes); if (gone) { doc.loadingTask.destroy(); return; }
         size(); seen = stage.clientWidth + 'x' + stage.clientHeight; watch.observe(stage); await show(page);
         // Show the controls briefly, then get them off the music.
+        playableTab(doc).then((m) => { if (gone || !m) return; music = m; $('.rd-play').hidden = false; }).catch((e) => console.warn('No tab to play', e));
         if (!gone && !touched) fade = setTimeout(() => bars(false), 3000);
       }).catch((e) => { if (gone) return; console.error(e); stage.innerHTML = '<p class="rd-msg">This PDF could not be opened.</p>'; });
       awake(); label();
-      return { destroy() { gone = true; bank(); clearTimeout(timer); clearTimeout(fade); watch.disconnect(); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', vis); lock?.release().catch(() => {}); doc?.loadingTask?.destroy?.(); cache.clear(); } };
+      return { get player() { return player || undefined; }, destroy() { closePlayer(); gone = true; bank(); clearTimeout(timer); clearTimeout(fade); watch.disconnect(); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', vis); lock?.release().catch(() => {}); doc?.loadingTask?.destroy?.(); cache.clear(); } };
     },
   };
 }
