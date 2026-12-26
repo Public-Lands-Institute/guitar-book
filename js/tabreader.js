@@ -70,7 +70,7 @@ function readBar(bar, all, state) {
   // Stems hang under the tab. Beams, flags and dots on a stem give the length.
   const stems = all.strokes.filter((s) => s.x1 - s.x0 < 1 && s.x0 > x0 && s.x0 < x1 && s.y1 < low - g * 0.2 && s.y1 > low - g * 1.95 && s.y1 - s.y0 > g * 0.6 && s.y1 - s.y0 < g * 3.2)
     .map((s) => ({ x: s.x0, y0: s.y0, y1: s.y1, h: s.y1 - s.y0 })).sort((a, b) => a.x - b.x).filter((s, i, l) => !i || s.x - l[i - 1].x > g * 0.1);
-  const beams = all.fills.filter((f) => f.y1 - f.y0 < g * 0.9 && f.x1 > x0 && f.x0 < x1 && f.y1 < low - g && f.y1 > low - g * 4 && f.n < 16);
+  const beams = all.fills.filter((f) => f.y1 - f.y0 < g * 0.9 && f.x1 > x0 && f.x0 < x1 && f.y1 < low - g * 0.75 && f.y1 > low - g * 4 && f.n < 16);
   const events = [];
   for (const s of stems) {
     const n = beams.filter((b) => b.x0 - 3 <= s.x && b.x1 + 3 >= s.x && b.y1 > s.y0 - g * 0.2 && b.y0 < s.y1).length;
@@ -109,8 +109,41 @@ function readBar(bar, all, state) {
     for (const e of group) if (!e.tup) { e.len *= n === 3 ? 2 / 3 : n === 6 ? 2 / 3 : 4 / 5; e.tup = n; }
   }
   if (!events.length) events.push({ x: (x0 + x1) / 2, len: want, rest: true, notes: [] }); // an empty bar is a bar of silence
-  const sum = events.reduce((t, e) => t + e.len, 0);
-  return { ...bar, time: [...state.time], want, sum, ok: Math.abs(sum - want) < 0.01, events, seen: frets.length };
+  const total = (l) => l.reduce((t, e) => t + e.len, 0), sum = total(events), done = { ...bar, time: [...state.time], want, sum, ok: Math.abs(sum - want) < 0.01, events, seen: frets.length };
+  const both = done.ok ? null : twoParts(bar, all, chars, events, want, total);
+  return both ? { ...done, sum: want, ok: true, events: both } : done;
+}
+
+// Two parts at once: one has its stems above the tab, the other below. Each part must fill the bar by itself.
+// Gives one list of events in the order they sound, or null when the bar is not written this way.
+function twoParts({ g, x0, x1, top }, all, chars, events, want, total) {
+  const stems = all.strokes.filter((s) => s.x1 - s.x0 < 1 && s.x0 > x0 && s.x0 < x1 && s.y0 > top + g * 0.2 && s.y0 < top + g * 1.95 && s.y1 - s.y0 > g * 0.6 && s.y1 - s.y0 < g * 3.2);
+  if (!stems.length) return null;
+  const beams = all.fills.filter((f) => f.y1 - f.y0 < g * 0.9 && f.x1 > x0 && f.x0 < x1 && f.y0 > top + g && f.y0 < top + g * 4 && f.n < 16), upper = [], lower = [], rests = events.filter((e) => e.rest);
+  for (const e of events) {
+    if (e.rest) continue;
+    const s = e.bare && stems.find((v) => Math.abs(v.x0 - e.x) < g * 0.75); if (!s) { if (e.bare) return null; lower.push(e); continue; }
+    const n = beams.filter((b) => b.x0 - 3 <= s.x0 && b.x1 + 3 >= s.x0 && b.y1 > s.y0 && b.y0 < s.y1 + g * 0.2).length, flag = chars.find((c) => FLAG[c.code] && c.y > top && Math.abs(c.x - s.x0) < g * 0.35);
+    const dots = chars.filter((c) => c.code === 0xe1e7 && c.y > top && c.x > s.x0 && c.x - s.x0 < g * 1.1).length;
+    upper.push({ ...e, bare: false, len: (s.y1 - s.y0 < g * 1.4 && !n && !flag ? 2 : 1 / 2 ** (n || (flag ? FLAG[flag.code] : 0))) * (dots ? 2 - 1 / 2 ** dots : 1) });
+  }
+  const flats = all.strokes.filter((s) => s.y1 - s.y0 < 1 && s.y0 > top + g * 1.5 && s.y0 < top + g * 6), groups = [];
+  for (const c of all.chars) {
+    if (!/[3567]/.test(c.c) || c.code > 255 || c.x < x0 || c.x > x1 || c.y < top + g * 1.5 || c.y > top + g * 6) continue;
+    const level = flats.filter((s) => s.y0 > c.y - g * 0.2 && s.y0 < c.y + c.size), l = level.find((s) => s.x1 <= c.x + 2 && c.x - s.x1 < g * 0.8), r = level.find((s) => s.x0 >= c.x + c.w - 2 && s.x0 - c.x - c.w < g * 0.8);
+    if (l && r) groups.push({ from: l.x0 - g * 0.5, to: r.x1 + g * 0.5, by: Number(c.c) === 3 ? 2 / 3 : 4 / Number(c.c) });
+  }
+  // A rest belongs to whichever part it completes.
+  const line = (l) => l.sort((a, b) => a.x - b.x), fills = (l) => Math.abs(total(l) - want) < 0.01;
+  for (let pick = 0; pick < 2 ** Math.min(rests.length, 6); pick++) {
+    const mine = (i) => !(pick >> i & 1), high = line([...upper, ...rests.filter((_, i) => mine(i))]).map((e) => { const t = groups.find((q) => e.x > q.from && e.x < q.to); return t ? { ...e, len: e.len * t.by } : e; }), low = line([...lower, ...rests.filter((_, i) => !mine(i))]);
+    if (!fills(high) || (low.length && !fills(low))) continue;
+    const at = new Map();
+    for (const part of [low, high]) { let t = 0; for (const e of part) { const k = Math.round(t * 1000), was = at.get(k); t += e.len; if (e.grace) continue; if (!was || was.rest) at.set(k, { ...e, notes: [...e.notes] }); else if (!e.rest) was.notes.push(...e.notes); } }
+    const keys = [...at.keys()].sort((a, b) => a - b).filter((k, i) => !i || !at.get(k).rest);
+    return keys.map((k, i) => ({ ...at.get(k), len: ((keys[i + 1] ?? want * 1000) - k) / 1000 }));
+  }
+  return null;
 }
 
 // A curve joins two notes on one string: the same fret means keep holding, a different one is a hammer-on or pull-off.
@@ -126,7 +159,9 @@ function joinNotes(bars, all) {
   const fits = (c, { a, z, split }) => {
     const g = z.b.g, near = c.y1 > z.y - g * 1.1 && c.y0 < z.y + g * 1.5 && c.y0 > z.y - g * 1.3; if (!near) return false;
     const end = c.x1 > z.n.x0 - g * 0.9 && c.x1 < z.n.x1 + g * 0.4;
-    return split ? end && c.x0 > z.b.x0 - g && c.x1 - c.x0 < g * 4 : end && c.x0 > a.n.x0 - g * 0.4 && c.x0 < a.n.x1 + g * 0.9;
+    // A note held through several beats has a chain of ties, so the last curve can start well after the note itself.
+    const chain = z.n.held && a.n.fret === z.n.fret;
+    return split ? end && c.x0 > z.b.x0 - g && c.x1 - c.x0 < g * 4 : end && c.x0 > a.n.x0 - g * 0.4 && (chain || c.x0 < a.n.x1 + g * 0.9);
   };
   for (const c of curves) {
     const best = pairs.filter((p) => fits(c, p)).sort((p, q) => (p.a.n.fret === p.z.n.fret ? 0 : 1) - (q.a.n.fret === q.z.n.fret ? 0 : 1) || Math.abs((c.y0 + c.y1) / 2 - p.z.y) - Math.abs((c.y0 + c.y1) / 2 - q.z.y))[0];
