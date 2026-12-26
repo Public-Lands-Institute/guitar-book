@@ -1,6 +1,7 @@
 // Ties it together: addresses, Back, the slide-over panel, taps, and offline updates.
 import { loadBook, book, scaleById } from './data.js';
 import { store, onChange } from './store.js';
+import { makeBackup, loadBackup } from './backup.js';
 import { currentTask } from './tasks.js';
 import { setStatus, answerReview, dayKey, reviewsToday, statusOf, STATUSES, STATUS_NAMES } from './review.js';
 import { tapNotes, stopTaps } from './audio.js';
@@ -11,7 +12,7 @@ import { planScreen } from './screens/plan.js';
 import { progressionsScreen, progressionScreen, keysScreen } from './screens/progressions.js';
 import { chordsScreen, chordScreen, scalesScreen, scaleScreen, fretboardScreen, howToScreen } from './screens/reference.js';
 import { songsScreen, songScreen, songDetailsScreen, songIdeasScreen } from './screens/songs.js';
-import { settingsScreen, logScreen, coverScreen } from './screens/more.js';
+import { settingsScreen, backedText, logScreen, coverScreen } from './screens/more.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const main = $('#main'), panel = $('#panel'), scrim = $('#scrim'), toastEl = $('#toast'), dock = $('#dock');
@@ -130,7 +131,7 @@ function changeStatus(id, to) {
   changeItem(id, setStatus(item, to, dayKey(), bpm), `${itemInfo(id).title}: ${STATUS_NAMES[to]}${bpm ? ` at ${bpm} bpm` : ''}`);
 }
 onChange((what) => {
-  if (what === 'failed') { toast('This device is out of space, so progress could not be saved. Save it to a file in Settings.', null, null, 12000); return; }
+  if (what === 'failed') { toast('This device is out of space, so progress could not be saved. Save a backup in Settings.', null, null, 12000); return; }
   $$('[data-st]').forEach((b) => { b.innerHTML = chipInner(b.dataset.st); b.setAttribute('aria-label', new DOMParser().parseFromString(chipLabel(b.dataset.st), 'text/html').body.textContent); });
   $$('[data-seg]').forEach((b) => { b.innerHTML = segInner(b.dataset.seg); });
   $$('[data-review]').forEach((b) => { b.innerHTML = reviewInner(b.dataset.review); });
@@ -151,21 +152,32 @@ function playScale(card) {
     $(`.fb-n[data-string="${p.string}"][data-fret="${p.fret}"]`, card)?.classList.add('on'); $(`.st-n[data-i="${seq[n]}"]`, card)?.classList.add('on');
   } });
 }
+let backingUp = false;
+const count = (n) => `${n} ${n === 1 ? 'PDF' : 'PDFs'}`;
 async function exportFile() {
-  const name = `guitar-book-progress-${dayKey()}.json`, file = new File([store.exportText()], name, { type: 'application/json' });
-  if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  toast('Saved as ' + name);
+  if (backingUp) return; backingUp = true;
+  toast('Getting your backup ready', null, null, 60000);
+  try {
+    const { file, saved, missing } = await makeBackup((n, all) => toast(`Packing PDF ${n} of ${all}`, null, null, 60000));
+    const finish = () => { store.set({ backedUp: dayKey() }, true); $$('[data-backed]').forEach((el) => { el.textContent = backedText(); }); toast(`Backup made with ${count(saved)}.${missing ? ` ${count(missing)} could not be found on this device.` : ''}`, null, null, 9000); };
+    if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [file] })) {
+      // Packing can take long enough that the iPad wants a fresh tap before it opens the share sheet.
+      const share = () => navigator.share({ files: [file] }).then(finish);
+      const ask = (e) => { if (e.name === 'AbortError') { toast('No backup was saved.'); return; } toast('Your backup is ready.', 'Save it', () => share().catch((x) => toast(x.name === 'AbortError' ? 'No backup was saved.' : 'The iPad could not save the backup. Please try again.')), 120000); };
+      await share().catch(ask); return;
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000); finish();
+  } catch (e) { console.warn('Backup failed', e); toast('The backup could not be made. Nothing was changed.'); } finally { backingUp = false; }
 }
 async function importFile(input) {
-  const file = input.files[0]; input.value = ''; if (!file) return;
-  const next = store.parse(await file.text());
-  if (!next) { toast('That file is not a Guitar Book progress file. Nothing was changed.'); return; }
-  store.load(next);
-  toast(`Loaded progress for ${Object.keys(next.items).length} items.`, 'Undo', () => store.undoLoad(), 15000);
+  const file = input.files[0]; input.value = ''; if (!file || backingUp) return; backingUp = true;
+  toast('Reading the backup', null, null, 60000);
+  try {
+    const got = await loadBackup(file, (n, all) => toast(`Loading PDF ${n} of ${all}`, null, null, 60000));
+    if (!got) { toast('That file is not a Guitar Book backup. Nothing was changed.'); return; }
+    toast(`Loaded your progress${got.restored ? ` and ${count(got.restored)}` : ''}.${got.damaged ? ` ${count(got.damaged)} in the backup could not be read.` : ''}`, 'Undo', () => got.undo(), 15000);
+  } catch (e) { console.warn('Could not load', e); toast(e && e.name === 'QuotaExceededError' ? 'There is not enough space on this device for the PDFs. Nothing was changed.' : 'That backup could not be read. Nothing was changed.'); } finally { backingUp = false; }
 }
 async function toggle(key) {
   if (key === 'badge') {

@@ -18,11 +18,13 @@ export function logScreen() {
   };
   return { title: 'Practice log', live: true, html: titleBand('Practice Log', 'What you played, and when', 'LOG') + `<div class="page">${days.length ? days.map((d) => `${heading(dayTitle(d))}<ul>${store.log.filter((e) => e.day === d).sort((a, b) => b.time - a.time).map(row).join('')}</ul>`).join('') : '<p>Nothing here yet. Play an exercise for ten seconds or more and it shows up here by itself.</p>'}</div>` };
 }
+export const backedText = () => { const d = store.settings.backedUp; return /^\d{4}-\d\d-\d\d$/.test(d || '') ? `Last backup: ${dayTitle(d)}` : 'No backup yet.'; };
 export function settingsScreen(app) {
   const s = store.settings, badge = 'setAppBadge' in navigator, asks = 'Notification' in window;
   return { title: 'Settings', html: titleBand('Settings', '', 'SETTINGS') + `<div class="page settings">
-    ${heading('Your progress')}<p>Everything is kept on this device only. Save a copy to a file now and then, so you can't lose it. The file holds your song titles, folders and notes, but not the PDFs themselves.</p>
-    <div class="answers"><button data-act="export">Save progress to a file</button><button data-act="import">Load progress from a file</button></div><input type="file" id="loadfile" accept=".json,application/json" hidden>
+    ${heading('Backup')}<p>Everything is kept on this device only. A backup is one file with all your PDFs, bookmarks, notes and progress. Save it to iCloud Drive now and then. It holds your sheet music, so keep it private.</p><p class="soft" data-backed>${backedText()}</p>
+    <div class="answers"><button data-act="export">Save a backup</button><button data-act="import">Load a backup</button></div><input type="file" id="loadfile" accept=".zip,application/zip,.json,application/json" hidden>
+    <p class="soft">Loading a backup puts your progress back to how it was that day. Songs you have added since then stay.</p>
     <p class="gap"><a class="btn" href="#/log">Open the practice log</a></p>
     ${heading('Reading')}<button class="toggle" data-act="toggle" data-key="big" aria-pressed="${!!s.big}">Extra large tab</button>
     ${badge ? `${heading('App icon')}<p>Show the number of reviews due on the app icon. ${asks ? 'The iPad asks for permission to show notifications first. The app never sends any.' : ''} The number updates when you open the app.</p><button class="toggle" data-act="toggle" data-key="badge" aria-pressed="${!!s.badge}">Number on the app icon</button>` : ''}

@@ -47,7 +47,7 @@ export function songsScreen() {
         <label class="sortby">Genre <select data-l="genre"></select></label>
         <label class="sortby">Sort by <select data-l="sort">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <p class="lib-busy" role="status" hidden></p><nav class="chips" aria-label="Folders"></nav><div class="results"></div>
-      <p class="soft gap">PDFs are never uploaded or shared. Keep your originals somewhere safe, because "Save progress to a file" saves titles, folders and notes but not the PDFs themselves.</p></div>`,
+      <p class="soft gap">PDFs are never uploaded or shared. They are kept only on this device, so <a href="#/settings">save a backup</a> now and then.</p></div>`,
     mount(el, app) {
       let have = null, gone = false; const $ = (s) => el.querySelector(s), busy = $('.lib-busy');
       const paint = () => { if (gone) return; genreOptions(); $('.results').innerHTML = list(have); $('.chips').innerHTML = chips(); $('[data-l="genre"]').innerHTML = genreOptions(); };

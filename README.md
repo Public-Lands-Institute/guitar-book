@@ -16,6 +16,7 @@ Then open http://localhost:8000
 - `js/pluck.js`, `js/audio.js`: the guitar sound and the playback clock
 - `js/review.js`: statuses, review dates and the Today card
 - `js/store.js`: saves progress on the device
+- `js/backup.js`: saves and loads one backup file with progress and PDFs
 - `js/draw.js`: chord boxes, fretboards and tab
 - `js/player.js`, `js/ui.js`, `js/screens/`, `js/app.js`: what you see
 - `js/styles.js`: flamenco and classical exercises and progressions written for the app
