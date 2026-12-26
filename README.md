@@ -19,7 +19,8 @@ Then open http://localhost:8000
 - `js/draw.js`: chord boxes, fretboards and tab
 - `js/player.js`, `js/ui.js`, `js/screens/`, `js/app.js`: what you see
 - `js/styles.js`: flamenco and classical exercises and progressions written for the app
-- `js/licks.js`: ten short practice licks written for the app, separate from the book's own music
+- `js/dynamics.js`: which notes play louder or softer, to match each tip
+- `js/licks.js`: fifteen practice licks written for the app, separate from the book's own music
 - `js/library.js`, `js/screens/songs.js`: your own PDFs. They are stored only on the device. Never add PDFs to this repository.
 - `js/tabreader.js`: reads guitar tab out of a PDF so it can be played, on the device
 - `vendor/pdfjs`: PDF.js by Mozilla, Apache License 2.0

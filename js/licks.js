@@ -1,4 +1,4 @@
-// Ten short licks written for this app. They are not from the printed book. Two bars each, two per style, on purpose.
+// Licks written for this app, not from the printed book: two short ones per style, then one longer one per style. Few on purpose.
 // Notes are string.fret, joined by + when played together. A dash lets the last notes ring.
 // Labels sit under the notes. In slurs, h is a hammer-on, p a pull-off and s a slide, with the slot each one starts from.
 const TYPES = { h: 'hammer-on', p: 'pull-off', s: 'slide' };
@@ -9,7 +9,7 @@ function bar([chord, secondChord, notes, labels, slurs = ''], { swing = false, b
     techniques: slurs ? slurs.split(' ').map((s) => ({ fromSlot: Number(s.slice(1)), toSlot: Number(s.slice(1)) + 1, type: TYPES[s[0]] })) : [] };
 }
 const lick = (id, style, title, tip, tempoMin, tempoMax, tool, labelKind, over, bars, more = {}) => ({
-  id, style, title, tip, tempoMin, tempoMax, tool, labelKind, over, timeSignature: more.time || '4/4', barsPerLine: more.per || 2, showShapes: !!more.shapes, bars: bars.map((b) => bar(b, more)) });
+  id, style, title, tip, tempoMin, tempoMax, tool, labelKind, over, timeSignature: more.time || '4/4', barsPerLine: more.per || 2, showShapes: !!more.shapes, long: !!more.long, bars: bars.map((b) => bar(b, more)) });
 
 export const study = lick;
 
@@ -51,5 +51,31 @@ export const LICKS = [
   lick('classical-cadence', 'Classical', 'A minor, coming to rest', 'A melody over a slow bass. The G# leans hard toward A, so make the last note softer, like a breath out.', 45, 80, 'fingers', 'pickingHand', null, [
     ['Am', null, '5.0+1.0 2.3 2.1 2.3 5.0+2.1 2.0 3.2 2.0', 'pm i m i pm - i m', 'p4'],
     ['E', 'Am', '6.0+3.1 2.0 2.3 2.0 5.0+3.2 - - -', 'pi m i m pi - - -']]),
+  // Longer ones: four bars each, one per style.
+  lick('long-blues', 'Blues', 'Four bars of blues in A', 'It fits the first four bars of the 12-bar in A, chord for chord. Listen for F# in bar 2: that is the note that says D7.', 55, 100, 'pick', 'leftHandFingers', '12-bar-blues-in-a', [
+    ['A7', null, '3.5 3.6 2.5 1.5 1.8 1.5 2.8 2.5', '1 2 1 1 4 1 4 1', 'h0 p4'],
+    ['D7', null, '2.7 2.5 3.7 3.5 4.7 3.5 3.7 2.5', '3 1 3 1 3 1 3 1', 'p0'],
+    ['A7', null, '3.7 3.5 4.7 3.5 3.6 - 2.5 -', '3 1 3 1 2 - 1 -', 'p0 h3'],
+    ['A7', null, '3.5 3.6 2.5 3.5 4.7 - - -', '1 2 1 1 3 - - -', 'h0']], { swing: true, long: true }),
+  lick('long-grass', 'Bluegrass', 'Break over G, C, D, G', 'Eighth notes all the way, with a new chord in every bar. It ends on the famous G run, so learn bar 4 first.', 65, 130, 'pick', 'pickStrokes', 'folk-and-country', [
+    ['G', null, '3.0 3.2 2.0 2.3 1.0 1.3 1.0 2.3', 'd u d u d u d u'],
+    ['C', null, '2.1 2.3 1.0 2.3 2.1 3.2 3.0 4.2', 'd u d u d u d u'],
+    ['D', null, '4.0 4.2 4.4 3.0 3.2 3.0 4.4 4.2', 'd u d u d u d u'],
+    ['G', null, '6.3 5.0 5.1 5.2 4.0 4.2 3.0 -', 'd u d - d u d -', 'h2']], { long: true }),
+  lick('long-folk', 'Folk Fingerstyle', 'Travis picking with a tune', 'The thumb never stops: one bass note on every beat. Get that going by itself, then add the fingers one bar at a time.', 50, 100, 'fingers', 'pickingHand', 'doo-wop', [
+    ['C', null, '5.3+1.0 3.0 4.0 4.2 5.3 1.0 4.2 2.1', 'pa i p - p a p m', 'h2'],
+    ['Am', null, '5.0+2.1 3.2 4.2 1.0 5.0 2.1 4.2 3.2', 'pm i p a p m p i'],
+    ['F', null, '6.1+1.1 3.2 4.3 2.1 6.1 1.1 4.3 2.1', 'pa i p m p a p m'],
+    ['G', null, '6.3+1.3 3.0 4.0 2.0 6.3 2.0 4.0 3.0', 'pa i p m p m p i']], { shapes: true, long: true }),
+  lick('long-flamenco', 'Flamenco', 'Falseta down the cadence', 'Each bar starts one step lower than the last, all the way home to E. Pinch the first two notes, then run with the fingers.', 55, 110, 'fingers', 'pickingHand', 'andalusian-cadence', [
+    ['Am', null, '5.0+1.5 1.3 1.1 1.0 2.3 1.0 2.1 1.0', 'pa m i m i m i m'],
+    ['G', null, '6.3+1.3 1.1 1.0 2.3 2.1 2.3 2.0 2.3', 'pa m i m i m i m'],
+    ['F', null, '4.3+1.1 1.0 2.3 2.1 2.0 2.1 3.2 2.1', 'pa m i m i m i m'],
+    ['E', null, '6.0+3.1 3.2 3.1 4.3 4.2 - 6.0+5.2+4.2+3.1+2.0+1.0 -', 'pi - - m i - - -', 'h0 p1']], { long: true }),
+  lick('long-classical', 'Classical', 'Prelude in A minor', 'Hold each shape as long as you can so the notes overlap. Let the top line sing and keep the inside notes soft.', 45, 85, 'fingers', 'pickingHand', 'circle-in-a-minor', [
+    ['Am', null, '5.0+1.0 3.2 2.1 3.2 4.2+1.5 3.2 2.1 1.3', 'pa i m i pa i m a'],
+    ['Dm', null, '4.0+1.1 3.2 2.3 3.2 4.3+1.1 3.2 2.3 1.0', 'pa i m i pa i m a'],
+    ['G7', null, '6.3+2.3 3.0 2.0 3.0 5.2+2.3 3.0 2.0 1.1', 'pa i m i pa i m a'],
+    ['C', null, '5.3+1.0 3.0 2.1 3.0 5.3+4.2+3.0+2.1 - - -', 'pa i m i pima - - -']], { long: true }),
 ];
 export const lickById = (id) => LICKS.find((l) => l.id === id);

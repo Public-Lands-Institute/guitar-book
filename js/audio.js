@@ -73,7 +73,7 @@ class Guitar {
     if (s.hush) { this.hush(ch, when); return; }
     if (s.slap) { this.slap(ch, when, s.vel); return; }
     const order = [...s.notes].sort((a, b) => (s.up ? a.string - b.string : b.string - a.string));
-    order.forEach((n, i) => this.note(ch, n, when + i * s.spread, s.vel));
+    order.forEach((n, i) => this.note(ch, n, when + i * s.spread, s.vel * (n.gain ?? 1)));
   }
   slap(ch, when, vel) {
     this.hush(ch, when);

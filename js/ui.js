@@ -55,7 +55,7 @@ export function scaleCard(scale, up = 0, full = false) {
     <p class="sc-notes"><b>${sub}</b>${note ? `<small>${esc(pretty(note))}</small>` : ''}</p>
     <div class="sc-draw" data-act="scale">${fretboard({ ...s, title: s.title })}${scaleTab(s)}</div></section>`;
 }
-export const pieceRow = (l) => `<li class="exrow"><a href="#/lick/${l.id}"><span class="ex-t"><b>${esc(l.title)}</b><small>${l.tempoMin} to ${l.tempoMax} bpm</small></span>${pickMark(l.tool, false)}</a>${chip('li:' + l.id)}</li>`;
+export const pieceRow = (l, tag = '') => `<li class="exrow"><a href="#/lick/${l.id}"><span class="ex-t"><b>${esc(l.title)}</b><small>${tag ? esc(tag) + ', ' : ''}${l.tempoMin} to ${l.tempoMax} bpm</small></span>${pickMark(l.tool, false)}</a>${chip('li:' + l.id)}</li>`;
 export function exerciseRow(e) {
   return `<li class="exrow"><a href="#/exercise/${e.number}"><span class="num">${e.number}</span><span class="ex-t"><b>${esc(e.title)}</b><small>${e.tempoMin} to ${e.tempoMax} bpm</small></span>${pickMark(e.tool, false)}</a>${chip('ex:' + e.number)}</li>`;
 }

@@ -118,11 +118,11 @@ export function slotBeat(i, bar) {
 }
 
 // A song is what the player plays: bars of steps, each step a set of notes that start together.
-export function exerciseSong(ex) {
+export function exerciseSong(ex, strength = null) {
   const fingers = ex.tool === 'fingers';
   return {
     compound: ex.timeSignature === '6/8',
-    bars: ex.bars.map((b) => ({
+    bars: ex.bars.map((b, bar) => ({
       beats: b.beats, slots: b.slots, swing: b.swing,
       steps: b.notes.map((notes, i) => {
         if (!notes.length) return null;
@@ -135,7 +135,8 @@ export function exerciseSong(ex) {
           notes: notes.map((n) => {
             const t = (b.techniques || []).find((q) => q.toSlot === i && b.notes[q.fromSlot].some((m) => m.string === n.string));
             const from = t && b.notes[t.fromSlot].find((m) => m.string === n.string);
-            return { string: n.string, fret: n.fret, midi: midiOf(n.string, n.fret), soft: !!t, slideFrom: t && t.type === 'slide' ? midiOf(n.string, from.fret) : null };
+            const gain = strength ? strength({ b: bar, i, n, label: label || '', many, slurred: !!t }) : 1;
+            return { string: n.string, fret: n.fret, midi: midiOf(n.string, n.fret), gain, soft: !!t, slideFrom: t && t.type === 'slide' ? midiOf(n.string, from.fret) : null };
           }),
         };
       }),

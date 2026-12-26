@@ -6,19 +6,20 @@ import { statusOf } from '../review.js';
 import { LICKS, LICK_STYLES } from '../licks.js';
 import { STUDIES, STYLE_GROUPS } from '../styles.js';
 import { Player } from '../player.js';
+import { dynamicsFor } from '../dynamics.js';
 import { titleBand, heading, exerciseRow, pieceRow, pieceById, tipHtml, segment, chip, reviewBox, chordCard, route, href } from '../ui.js';
 
 const nav = (here) => `<nav class="subnav" aria-label="Exercises and licks">${[['exercises', 'Exercises'], ['licks', 'Licks']].map(([r, t]) => `<a href="#/${r}" data-tab="1" class="${r === here ? 'here' : ''}">${t}</a>`).join('')}</nav>`;
 export function exercisesScreen() {
   return { title: 'Exercises', html: titleBand('Exercises', 'All 41 from the book, then flamenco and classical', 'EXERCISES') + `<div class="page">${nav('exercises')}${EXERCISE_GROUPS.map((g) =>
-    `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${book.exercises.filter((e) => g.pages.includes(e.page)).map(exerciseRow).join('')}</ul>`).join('')}${STYLE_GROUPS.map((g) => `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${STUDIES.filter((s) => s.style === g.style).map(pieceRow).join('')}</ul>`).join('')}</div>` };
+    `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${book.exercises.filter((e) => g.pages.includes(e.page)).map(exerciseRow).join('')}</ul>`).join('')}${STYLE_GROUPS.map((g) => `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${STUDIES.filter((s) => s.style === g.style).map((l) => pieceRow(l)).join('')}</ul>`).join('')}</div>` };
 }
 export function licksScreen() {
   const on = LICKS.filter((l) => statusOf(store.items['li:' + l.id]) === 'learning');
-  const now = on.length ? `${heading('Learning now')}<ul class="exlist">${on.map(pieceRow).join('')}</ul>${on.length > 1 ? '<p class="soft gap">That is plenty for now. Finish one before you start another.</p>' : ''}` : '';
-  return { title: 'Licks', live: true, html: titleBand('Licks', 'Ten short phrases to make your own', 'LICKS') + `<div class="page">${nav('licks')}
+  const now = on.length ? `${heading('Learning now')}<ul class="exlist">${on.map((l) => pieceRow(l)).join('')}</ul>${on.length > 1 ? '<p class="soft gap">That is plenty for now. Finish one before you start another.</p>' : ''}` : '';
+  return { title: 'Licks', live: true, html: titleBand('Licks', 'Ten short phrases, then five longer ones', 'LICKS') + `<div class="page">${nav('licks')}
     <div class="panelbox"><p><b>One lick at a time is enough.</b> Learn it slowly, play it until you stop thinking about it, then use it in a song. These are extra, so skip them whenever you like.</p></div>
-    ${now}${LICK_STYLES.map((g) => `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${LICKS.filter((l) => l.style === g.title).map(pieceRow).join('')}</ul>`).join('')}</div>` };
+    ${now}${LICK_STYLES.map((g) => `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${LICKS.filter((l) => l.style === g.title && !l.long).map((l) => pieceRow(l)).join('')}</ul>`).join('')}${heading('Longer Licks')}<p class="soft">A step up: four bars each, one for every style. Learn a short one first, then take these two bars at a time</p><ul class="exlist">${LICKS.filter((l) => l.long).map((l) => pieceRow(l, l.style)).join('')}</ul></div>` };
 }
 
 const niceDay = (key) => new Date(key + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -57,7 +58,7 @@ function practiceScreen(ex, id, g) {
       };
       const view = new TabView(el.querySelector('.tabwrap'), ex, { big: store.settings.big, linkFor });
       const player = new Player(app.dock, {
-        song: exerciseSong(ex), view, id, tempo: item.tempo || ex.tempoMin, scroller: el,
+        song: exerciseSong(ex, dynamicsFor(ex)), view, id, tempo: item.tempo || ex.tempoMin, scroller: el,
         onTempo: (bpm) => { store.patchItem(id, { tempo: bpm }, true); },
       });
       return { player, destroy: () => player.destroy() };
