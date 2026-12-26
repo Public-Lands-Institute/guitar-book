@@ -1,6 +1,7 @@
 // The core tasks. Eight come from the book's plan in the music data. The rest group exercises and scales the plan left out.
 import { book } from './data.js';
 import { store } from './store.js';
+import { labels } from './genres.js';
 
 const GROUPS = [
   { title: 'Foundations', sub: 'What everything else rests on', tasks: [
@@ -17,13 +18,13 @@ const GROUPS = [
     { id: 'bluegrass', title: 'Bluegrass backup and fills', ex: [34, 33, 38, 37], when: 'the tune stays louder than the notes around it' }] },
   { title: 'Real music', sub: 'Put it all to use', tasks: [
     { id: 'tune', plan: 8, ex: [39] },
-    { id: 'songs', title: 'Songs you can play', songs: true, when: 'you can play each one from start to finish without stopping', more: ['songs', 'Open your songs'] }] },
+    { id: 'songs', title: 'Songs you can play', songs: true, when: 'you can play each one from start to finish without stopping', more: ['song-ideas', 'Songs to learn'] }] },
 ];
 const BY_WEEK = ['thumb', 'color', 'blues-e', 'barres', 'spanish', 'pick', 'blues-a', 'tune'];
 
 function fill(t) {
   const w = t.plan && book.plan[t.plan - 1], chords = w ? w.shapes.flatMap((s) => s.chords) : [];
-  const songs = t.songs ? Object.entries(store.songs).sort(([, a], [, b]) => a.title.localeCompare(b.title)).map(([id]) => 'so:' + id) : [];
+  const songs = t.songs ? Object.entries(store.songs).filter(([, s]) => !labels(s).book).sort(([, a], [, b]) => a.title.localeCompare(b.title)).map(([id]) => 'so:' + id) : [];
   const work = [...[...(w ? w.exercises : []), ...(t.ex || [])].map((n) => 'ex:' + n), ...(t.sc || []).map((s) => 'sc:' + s), ...(t.li || []).map((s) => 'li:' + s), ...songs];
   if (t.id === 'tune') work.sort((a, b) => a.slice(3) - b.slice(3)); // version 1 before 2 and 3
   return { ...t, title: w ? w.focus : t.title, when: w ? w.moveOnWhen : t.when, chords, work, items: [...chords.map((c) => 'ch:' + c), ...work] };

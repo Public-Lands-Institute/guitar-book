@@ -5,7 +5,7 @@ const FILES = [
   'fonts/ArchivoBlack-Regular.ttf', 'fonts/BookAccidentals.ttf', 'fonts/RobotoCondensed.ttf',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'js/app.js', 'js/audio.js', 'js/data.js', 'js/draw.js', 'js/music.js', 'js/player.js', 'js/pluck.js', 'js/review.js', 'js/store.js', 'js/ui.js',
-  'js/tasks.js', 'js/licks.js', 'js/styles.js', 'js/dynamics.js', 'js/library.js', 'js/tabreader.js', 'js/screens/songs.js',
+  'js/tasks.js', 'js/licks.js', 'js/styles.js', 'js/dynamics.js', 'js/library.js', 'js/songlist.js', 'js/genres.js', 'js/tabreader.js', 'js/screens/songs.js',
   'vendor/pdfjs/fonts/FoxitDingbats.pfb',
   'vendor/pdfjs/fonts/FoxitFixed.pfb',
   'vendor/pdfjs/fonts/FoxitFixedBold.pfb',

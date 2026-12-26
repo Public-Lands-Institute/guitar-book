@@ -10,7 +10,7 @@ import { exercisesScreen, exerciseScreen, licksScreen, lickScreen, bestInner } f
 import { planScreen } from './screens/plan.js';
 import { progressionsScreen, progressionScreen, keysScreen } from './screens/progressions.js';
 import { chordsScreen, chordScreen, scalesScreen, scaleScreen, fretboardScreen, howToScreen } from './screens/reference.js';
-import { songsScreen, songScreen, songDetailsScreen } from './screens/songs.js';
+import { songsScreen, songScreen, songDetailsScreen, songIdeasScreen } from './screens/songs.js';
 import { settingsScreen, logScreen, coverScreen } from './screens/more.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -19,7 +19,7 @@ const app = { dock, offline: 'checking', offlineText: () => ({ ready: 'Ready off
 
 const ROUTES = {
   plan: [planScreen, 'plan'], cover: [coverScreen, 'plan'], settings: [() => settingsScreen(app), 'plan'], log: [logScreen, 'plan'],
-  songs: [songsScreen, 'songs'], song: [songScreen, 'songs'], 'song-details': [songDetailsScreen, 'songs'],
+  songs: [songsScreen, 'songs'], song: [songScreen, 'songs'], 'song-details': [songDetailsScreen, 'songs'], 'song-ideas': [songIdeasScreen, 'songs'],
   licks: [licksScreen, 'exercises'], lick: [lickScreen, 'exercises'],
   exercises: [exercisesScreen, 'exercises'], exercise: [exerciseScreen, 'exercises'],
   progressions: [progressionsScreen, 'progressions'], progression: [progressionScreen, 'progressions'], keys: [keysScreen, 'progressions', true],

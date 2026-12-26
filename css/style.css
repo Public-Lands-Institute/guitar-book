@@ -235,3 +235,6 @@ body.song-play #top, body.song-play #tabs { display: none; } body.song-play #doc
 body.song-play .rd-stage { bottom: 0; } body.song-play .rd-bot { bottom: 8px; }
 body.song-play.full::before { display: none; }
 @media (max-width: 600px) { .rd-bot { gap: 2px; } .rd-bot .rd-n { display: none; } .rd-bot button { padding: 0 6px; font-size: 17px; } .rd-bar .rd-play { padding: 0 14px; } body.song-play .p-tog { flex-wrap: wrap; } body.song-play .p-tog button { flex: 1 1 28%; } }
+.idea p { margin-top: 6px; } .idea p a { display: inline-block; padding: 9px 0; }
+.tick { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 12px; } .tick input { width: 26px; height: 26px; accent-color: var(--teal, #0E5A68); }
+.sortby select { -webkit-appearance: none; appearance: none; min-height: 48px; padding: 4px 38px 4px 16px; border: 0; border-radius: 24px; color: var(--teal, #0E5A68); background: var(--pale) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230E5A68' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 15px center / 13px; }

@@ -1,24 +1,38 @@
 import { store } from '../store.js';
 import { getFile, putFile, removeFile, storedIds, idFor, guessName, openPdf, drawPage, playableTab } from '../library.js';
 import { Player } from '../player.js';
+import { SONG_IDEAS } from '../songlist.js';
+import { GENRES, labels } from '../genres.js';
 import { dayKey, statusOf } from '../review.js';
 import { esc } from '../draw.js';
 import { titleBand, heading, chip, segment, reviewBox } from '../ui.js';
 
-const SORTS = { title: 'Title', artist: 'Artist', played: 'Last played', added: 'Newest' };
-let view = { folder: null, find: '' };
-const songs = () => Object.entries(store.songs).map(([id, s]) => ({ id, ...s }));
+const SORTS = { title: 'Title', genre: 'Genre', artist: 'Artist', played: 'Last played', added: 'Newest' };
+let view = { folder: null, find: '', genre: '' };
+const songs = () => Object.entries(store.songs).map(([id, s]) => ({ id, ...s, ...labels(s) }));
+// The genre list holds only what is in the library. A genre with more than one subgenre can be narrowed down.
+function genreOptions() {
+  const all = songs(), used = [...new Set(all.map((s) => s.genre))].sort((a, b) => !a - !b || a.localeCompare(b));
+  const opts = [['', 'All']]; for (const g of used) {
+    opts.push([g || '-', g || 'No genre yet']); const subs = g ? [...new Set(all.filter((s) => s.genre === g).map((s) => s.sub).filter(Boolean))].sort() : [];
+    if (subs.length > 1) for (const s of subs) opts.push([`${g}|${s}`, `${g}: ${s}`]);
+  }
+  if (!opts.some(([v]) => v === view.genre)) view.genre = '';
+  return opts.map(([v, t]) => `<option value="${esc(v)}" ${v === view.genre ? 'selected' : ''}>${esc(t)}</option>`).join('');
+}
+const inGenre = (s) => { const [g, sub] = view.genre.split('|'); return !g || (g === '-' ? !s.genre : s.genre === g && (!sub || s.sub === sub)); };
 const folders = () => [...new Set(songs().map((s) => s.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 const link = (id) => `#/song/${id}`;
 
 function list(have) {
   const sort = store.settings.songSort || 'title', q = view.find.trim().toLowerCase();
-  const by = { title: (a, b) => a.title.localeCompare(b.title), artist: (a, b) => (a.artist || '~').localeCompare(b.artist || '~') || a.title.localeCompare(b.title), played: (a, b) => (b.played || 0) - (a.played || 0) || a.title.localeCompare(b.title), added: (a, b) => b.added - a.added }[sort];
+  const by = { genre: (a, b) => a.sub.localeCompare(b.sub) || a.title.localeCompare(b.title), title: (a, b) => a.title.localeCompare(b.title), artist: (a, b) => (a.artist || '~').localeCompare(b.artist || '~') || a.title.localeCompare(b.title), played: (a, b) => (b.played || 0) - (a.played || 0) || a.title.localeCompare(b.title), added: (a, b) => b.added - a.added }[sort];
   if (view.folder && !folders().includes(view.folder)) view.folder = null;
-  const show = songs().filter((s) => (!view.folder || s.folder === view.folder) && (!q || `${s.title} ${s.artist} ${s.folder}`.toLowerCase().includes(q))).sort(by);
+  const show = songs().filter((s) => (!view.folder || s.folder === view.folder) && inGenre(s) && (!q || `${s.title} ${s.artist} ${s.folder} ${s.genre} ${s.sub}`.toLowerCase().includes(q))).sort(by);
   if (!songs().length) return `<div class="empty"><h2>Your sheet music goes here</h2><p>Tap <b>Add PDFs</b> and choose one or more files. They are stored on this device only.</p></div>`;
   if (!show.length) return '<p class="gap">Nothing matches that.</p>';
-  const row = (s) => `<li class="exrow song"><a href="${link(s.id)}"><span class="ex-t"><b>${esc(s.title)}</b><small>${[s.artist, `${s.pages} ${s.pages === 1 ? 'page' : 'pages'}`].filter(Boolean).map(esc).join(', ')}${have && !have.has(s.id) ? '. <b class="warn">Add the PDF again to open it</b>' : ''}</small></span></a><a class="more" href="#/song-details/${s.id}" aria-label="Details for ${esc(s.title)}"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="19" cy="12" r="2.200"/></g></svg></a>${chip('so:' + s.id)}</li>`;
+  const row = (s) => `<li class="exrow song"><a href="${link(s.id)}"><span class="ex-t"><b>${esc(s.title)}</b><small>${[s.artist, s.book ? `Songbook, ${s.pages} pages` : `${s.pages} ${s.pages === 1 ? 'page' : 'pages'}`].filter(Boolean).map(esc).join(', ')}${s.genre ? `<br>${esc(s.genre)}${s.sub ? `: ${esc(s.sub)}` : ''}` : ''}${have && !have.has(s.id) ? '. <b class="warn">Add the PDF again to open it</b>' : ''}</small></span></a><a class="more" href="#/song-details/${s.id}" aria-label="Details for ${esc(s.title)}"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="19" cy="12" r="2.200"/></g></svg></a>${chip('so:' + s.id)}</li>`;
+  if (sort === 'genre') return [...new Set(show.map((s) => s.genre))].sort((a, b) => !a - !b || a.localeCompare(b)).map((g) => `${heading(g || 'No genre yet')}<ul class="exlist">${show.filter((s) => s.genre === g).map(row).join('')}</ul>`).join('');
   if (view.folder || q || !folders().length) return `<ul class="exlist gap">${show.map(row).join('')}</ul>`;
   return [...folders(), ''].map((f) => [f, show.filter((s) => (s.folder || '') === f)]).filter(([, l]) => l.length).map(([f, l]) => `${heading(f || 'Not in a folder')}<ul class="exlist">${l.map(row).join('')}</ul>`).join('');
 }
@@ -29,18 +43,20 @@ export function songsScreen() {
   return {
     title: 'Songs', html: titleBand('Songs', 'Your own sheet music, stored only on this device', 'LIBRARY') + `<div class="page">
       <div class="lib-top"><button class="btn main" data-l="add">Add PDFs</button><input type="file" accept="application/pdf,.pdf" multiple hidden>
-        <label class="search"><span class="vh">Find a song</span><input type="search" placeholder="Find a song" autocomplete="off" value="${esc(view.find)}"></label>
-        <label class="sortby">Sort by <select>${Object.entries(SORTS).map(([k, t]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+        <a class="btn" href="#/song-ideas">Songs to learn</a><label class="search"><span class="vh">Find a song</span><input type="search" placeholder="Find a song" autocomplete="off" value="${esc(view.find)}"></label>
+        <label class="sortby">Genre <select data-l="genre"></select></label>
+        <label class="sortby">Sort by <select data-l="sort">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <p class="lib-busy" role="status" hidden></p><nav class="chips" aria-label="Folders"></nav><div class="results"></div>
       <p class="soft gap">PDFs are never uploaded or shared. Keep your originals somewhere safe, because "Save progress to a file" saves titles, folders and notes but not the PDFs themselves.</p></div>`,
     mount(el, app) {
       let have = null, gone = false; const $ = (s) => el.querySelector(s), busy = $('.lib-busy');
-      const paint = () => { if (gone) return; $('.results').innerHTML = list(have); $('.chips').innerHTML = chips(); };
+      const paint = () => { if (gone) return; genreOptions(); $('.results').innerHTML = list(have); $('.chips').innerHTML = chips(); $('[data-l="genre"]').innerHTML = genreOptions(); };
       const check = () => storedIds().then((h) => { have = h; paint(); }).catch(() => { busy.hidden = false; busy.textContent = 'This browser is not letting the app store files.'; });
       paint(); check();
       $('[data-l="add"]').onclick = () => $('input[type=file]').click();
       $('.search input').oninput = (e) => { view.find = e.target.value; paint(); };
-      $('select').onchange = (e) => { store.set({ songSort: e.target.value }, true); paint(); };
+      $('[data-l="genre"]').onchange = (e) => { view.genre = e.target.value; paint(); };
+      $('[data-l="sort"]').onchange = (e) => { store.set({ songSort: e.target.value }, true); paint(); };
       $('.chips').onclick = (e) => { const b = e.target.closest('[data-folder]'); if (b) { view.folder = b.dataset.folder || null; paint(); } };
       $('input[type=file]').onchange = async (e) => {
         const files = [...e.target.files]; e.target.value = ''; let added = 0, again = 0; const bad = [];
@@ -62,19 +78,34 @@ export function songsScreen() {
   };
 }
 
+export function songIdeasScreen() {
+  const mine = songs(), owned = (s) => mine.find((m) => s.find.test(`${m.title} ${m.artist || ''}`));
+  const card = (s) => { const own = owned(s); return `<section class="week idea"><div class="w-h"><h3>${esc(s.title)}</h3><span class="w-p">${s.step ? 'A step up' : 'Start here'}</span></div>
+    <p class="soft">${esc(s.by)}</p><p>${esc(s.why)}</p><p>Get ready with <a href="#/${s.ready[0]}">${esc(s.ready[1])}</a></p>${own ? `<div class="w-go"><a class="btn" href="${link(own.id)}">Open it in your songs</a></div>` : ''}</section>`; };
+  return { title: 'Songs to learn', tag: 'Songs', html: titleBand('Songs to Learn', 'Two for each style, a gentle one and a step up', 'LIBRARY') + `<div class="page">
+    <div class="panelbox"><p><b>Pick one, not ten.</b> Learn it all the way through before you add another. The app does not include the music, so find a copy you like and add the PDF to Songs.</p></div>
+    ${SONG_IDEAS.map((g) => `${heading(g.style)}<div class="weeks">${g.songs.map(card).join('')}</div>`).join('')}
+    ${heading('Finding the music')}<ul class="dots"><li>For songs the app can play, look for guitar tab with the rhythm drawn under it. On Ultimate Guitar, that is usually the kind marked Pro, saved as a PDF.</li><li>For older classical music, the Mutopia Project and IMSLP have free scores. Most are standard notation, so they open and turn pages here but have no Play button.</li><li>Open a song after you add it. If the yellow Play button appears, the app can play it.</li></ul></div>` };
+}
+
 export function songDetailsScreen(id) {
   const s = store.songs[id];
   if (!s) return null;
-  const field = (k, label, more = '') => `<label class="notebox">${label}<input type="text" maxlength="120" data-f="${k}" value="${esc(s[k] || '')}" ${more}></label>`;
+  const tag = labels(s), options = (l) => l.map((x) => `<option value="${esc(x)}">`).join('');
+  const field = (k, label, more = '') => `<label class="notebox">${label}<input type="text" maxlength="120" data-f="${k}" value="${esc((k in tag ? tag[k] : s[k]) || '')}" ${more}></label>`;
   return {
     title: s.title, tag: 'Songs', html: `<div class="page details"><h1>${esc(s.title)}</h1><p class="gap"><a class="btn main" href="${link(id)}">Open the music</a></p>
       <div class="gap">${reviewBox('so:' + id)}${segment('so:' + id)}</div>
-      <div class="form">${field('title', 'Title')}${field('artist', 'Artist or composer')}${field('folder', 'Folder', 'list="folders" placeholder="Type a new name or pick one"')}<datalist id="folders">${folders().map((f) => `<option value="${esc(f)}">`).join('')}</datalist>
+      <div class="form">${field('title', 'Title')}${field('artist', 'Artist or composer')}${field('folder', 'Folder', 'list="folders" placeholder="Type a new name or pick one"')}${field('genre', 'Genre', 'list="genres" placeholder="Pick one or type your own"')}${field('sub', 'Subgenre', 'list="subs" placeholder="Optional"')}<datalist id="genres">${options(Object.keys(GENRES))}</datalist><datalist id="subs">${options(GENRES[tag.genre] || [])}</datalist><datalist id="folders">${folders().map((f) => `<option value="${esc(f)}">`).join('')}</datalist>
       <label class="notebox">Your note<input type="text" maxlength="200" data-note="so:${id}" value="${esc(store.item('so:' + id).note || '')}" placeholder="Such as: slow down at bar 12"></label></div>
+      <label class="tick"><input type="checkbox" data-l="book" ${tag.book ? 'checked' : ''}> This is a whole songbook, not one song</label>
       ${folders().length ? `<nav class="chips" aria-label="Move to a folder">${folders().map((f) => `<button data-pick="${esc(f)}" class="${f === s.folder ? 'here' : ''}">${esc(f)}</button>`).join('')}<button data-pick="" class="${s.folder ? '' : 'here'}">No folder</button></nav>` : ''}
       ${heading('Remove')}<div class="rm"><button class="btn" data-l="remove">Remove from this device</button></div></div>`,
     mount(el, app) {
-      el.querySelectorAll('[data-f]').forEach((i) => { i.onchange = () => { const v = i.value.trim(); if (i.dataset.f === 'title' && !v) { i.value = store.songs[id].title; return; } store.setSong(id, { ...store.songs[id], [i.dataset.f]: v }); if (i.dataset.f === 'title') el.querySelector('h1').textContent = v; }; });
+      el.querySelector('[data-l="book"]').onchange = (e) => store.setSong(id, { ...store.songs[id], book: e.target.checked });
+      // A new genre or artist can change the other labels, so show what they are now.
+      const relabel = () => { const t = labels(store.songs[id]); el.querySelector('[data-f="genre"]').value = t.genre; el.querySelector('[data-f="sub"]').value = t.sub; el.querySelector('#subs').innerHTML = options(GENRES[t.genre] || []); el.querySelector('[data-l="book"]').checked = t.book; };
+      el.querySelectorAll('[data-f]').forEach((i) => { i.onchange = () => { const v = i.value.trim(); if (i.dataset.f === 'title' && !v) { i.value = store.songs[id].title; return; } store.setSong(id, { ...store.songs[id], [i.dataset.f]: v, ...(i.dataset.f === 'genre' ? { sub: undefined } : {}) }); relabel(); if (i.dataset.f === 'title') el.querySelector('h1').textContent = v; }; });
       el.onclick = async (e) => {
         const p = e.target.closest('[data-pick]');
         if (p) { store.setSong(id, { ...store.songs[id], folder: p.dataset.pick }); el.querySelector('[data-f="folder"]').value = p.dataset.pick; el.querySelectorAll('[data-pick]').forEach((b) => b.classList.toggle('here', b === p)); }
