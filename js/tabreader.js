@@ -47,7 +47,9 @@ function findBars(strokes) {
       if ([1, 2, 3, 4].every((j) => Math.abs(ys[i + j] - ys[i + j + 1] - g) < g * 0.05)) { bars.push({ x0, x1, top: ys[i], low: ys[i + 5], g }); i += 6; } else i++;
     }
   }
-  return bars.sort((a, b) => (Math.abs(a.top - b.top) > a.g ? b.top - a.top : a.x0 - b.x0));
+  // Lines from separate rows can also be evenly spaced down the page. Real tab has the closest lines, so drop anything much wider.
+  const least = Math.min(...bars.map((b) => b.g)), real = bars.filter((b) => b.g < least * 1.6);
+  return real.sort((a, b) => (Math.abs(a.top - b.top) > a.g ? b.top - a.top : a.x0 - b.x0));
 }
 
 function readBar(bar, all, state) {

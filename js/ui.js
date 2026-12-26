@@ -4,6 +4,9 @@ import { pretty, fretKey, moveScale } from './music.js';
 import { exercise, scaleById, pageLink } from './data.js';
 import { store } from './store.js';
 import { lickById } from './licks.js';
+import { STUDIES } from './styles.js';
+// Exercises written for the app are kept like licks, under the same kind of id.
+export const pieceById = (id) => lickById(id) || STUDIES.find((s) => s.id === id);
 import { statusOf, STATUS_NAMES, STATUSES, isDue, dayKey } from './review.js';
 import { PLAY_ICON } from './player.js';
 
@@ -19,7 +22,7 @@ export function itemInfo(id) {
   if (kind === 'ex') { const e = exercise(key); return e && { title: e.title, number: e.number, link: `<a href="#/exercise/${e.number}">${esc(e.title)}</a>` }; }
   if (kind === 'ch') return { title: pretty(key) + ' chord', link: refLink(route('chord', key), esc(pretty(key)) + ' chord') };
   if (kind === 'sc') { const s = scaleById(key); return s && { title: s.title, link: refLink(route('scale', key), esc(s.title)) }; }
-  if (kind === 'li') { const l = lickById(key); return l ? { title: l.title, link: `<a href="#/lick/${key}">${esc(l.title)}</a>` } : null; }
+  if (kind === 'li') { const l = pieceById(key); return l ? { title: l.title, link: `<a href="#/lick/${key}">${esc(l.title)}</a>` } : null; }
   if (kind === 'so') { const s = store.songs[key]; return s ? { title: s.title, link: `<a href="#/song/${key}">${esc(s.title)}</a>` } : null; }
   return null;
 }
@@ -52,6 +55,7 @@ export function scaleCard(scale, up = 0, full = false) {
     <p class="sc-notes"><b>${sub}</b>${note ? `<small>${esc(pretty(note))}</small>` : ''}</p>
     <div class="sc-draw" data-act="scale">${fretboard({ ...s, title: s.title })}${scaleTab(s)}</div></section>`;
 }
+export const pieceRow = (l) => `<li class="exrow"><a href="#/lick/${l.id}"><span class="ex-t"><b>${esc(l.title)}</b><small>${l.tempoMin} to ${l.tempoMax} bpm</small></span>${pickMark(l.tool, false)}</a>${chip('li:' + l.id)}</li>`;
 export function exerciseRow(e) {
   return `<li class="exrow"><a href="#/exercise/${e.number}"><span class="num">${e.number}</span><span class="ex-t"><b>${esc(e.title)}</b><small>${e.tempoMin} to ${e.tempoMax} bpm</small></span>${pickMark(e.tool, false)}</a>${chip('ex:' + e.number)}</li>`;
 }

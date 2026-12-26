@@ -3,22 +3,22 @@ import { exerciseSong, shapeForExercise, pretty, fretKey } from '../music.js';
 import { TabView, pickMark, esc } from '../draw.js';
 import { store } from '../store.js';
 import { statusOf } from '../review.js';
-import { LICKS, LICK_STYLES, lickById } from '../licks.js';
+import { LICKS, LICK_STYLES } from '../licks.js';
+import { STUDIES, STYLE_GROUPS } from '../styles.js';
 import { Player } from '../player.js';
-import { titleBand, heading, exerciseRow, tipHtml, segment, chip, reviewBox, chordCard, route, href } from '../ui.js';
+import { titleBand, heading, exerciseRow, pieceRow, pieceById, tipHtml, segment, chip, reviewBox, chordCard, route, href } from '../ui.js';
 
 const nav = (here) => `<nav class="subnav" aria-label="Exercises and licks">${[['exercises', 'Exercises'], ['licks', 'Licks']].map(([r, t]) => `<a href="#/${r}" data-tab="1" class="${r === here ? 'here' : ''}">${t}</a>`).join('')}</nav>`;
 export function exercisesScreen() {
-  return { title: 'Exercises', html: titleBand('Exercises', 'All 41, in the order of the book', 'EXERCISES') + `<div class="page">${nav('exercises')}${EXERCISE_GROUPS.map((g) =>
-    `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${book.exercises.filter((e) => g.pages.includes(e.page)).map(exerciseRow).join('')}</ul>`).join('')}</div>` };
+  return { title: 'Exercises', html: titleBand('Exercises', 'All 41 from the book, then flamenco and classical', 'EXERCISES') + `<div class="page">${nav('exercises')}${EXERCISE_GROUPS.map((g) =>
+    `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${book.exercises.filter((e) => g.pages.includes(e.page)).map(exerciseRow).join('')}</ul>`).join('')}${STYLE_GROUPS.map((g) => `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${STUDIES.filter((s) => s.style === g.style).map(pieceRow).join('')}</ul>`).join('')}</div>` };
 }
 export function licksScreen() {
-  const row = (l) => `<li class="exrow"><a href="#/lick/${l.id}"><span class="ex-t"><b>${esc(l.title)}</b><small>${l.tempoMin} to ${l.tempoMax} bpm</small></span>${pickMark(l.tool, false)}</a>${chip('li:' + l.id)}</li>`;
   const on = LICKS.filter((l) => statusOf(store.items['li:' + l.id]) === 'learning');
-  const now = on.length ? `${heading('Learning now')}<ul class="exlist">${on.map(row).join('')}</ul>${on.length > 1 ? '<p class="soft gap">That is plenty for now. Finish one before you start another.</p>' : ''}` : '';
+  const now = on.length ? `${heading('Learning now')}<ul class="exlist">${on.map(pieceRow).join('')}</ul>${on.length > 1 ? '<p class="soft gap">That is plenty for now. Finish one before you start another.</p>' : ''}` : '';
   return { title: 'Licks', live: true, html: titleBand('Licks', 'Ten short phrases to make your own', 'LICKS') + `<div class="page">${nav('licks')}
     <div class="panelbox"><p><b>One lick at a time is enough.</b> Learn it slowly, play it until you stop thinking about it, then use it in a song. These are extra, so skip them whenever you like.</p></div>
-    ${now}${LICK_STYLES.map((g) => `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${LICKS.filter((l) => l.style === g.title).map(row).join('')}</ul>`).join('')}</div>` };
+    ${now}${LICK_STYLES.map((g) => `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><ul class="exlist">${LICKS.filter((l) => l.style === g.title).map(pieceRow).join('')}</ul>`).join('')}</div>` };
 }
 
 const niceDay = (key) => new Date(key + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -30,7 +30,7 @@ export function bestInner(id) {
   return s;
 }
 export const exerciseScreen = (n) => { const ex = exercise(n); return ex ? practiceScreen(ex, 'ex:' + ex.number, groupOf(ex)) : null; };
-export const lickScreen = (key) => { const l = lickById(key); return l ? practiceScreen(l, 'li:' + l.id, { title: l.style }) : null; };
+export const lickScreen = (key) => { const l = pieceById(key); return l ? practiceScreen(l, 'li:' + l.id, { title: l.style }) : null; };
 function practiceScreen(ex, id, g) {
   const item = store.item(id), over = ex.over && playable(ex.over);
   const prev = exercise(ex.number - 1), next = exercise(ex.number + 1);
@@ -38,14 +38,14 @@ function practiceScreen(ex, id, g) {
   const shapes = Object.fromEntries(names.map((c) => [c, shapeForExercise(c, ex, book.chords)]));
   const step = (e, dir) => (e ? `<a class="step ${dir}" href="#/exercise/${e.number}" data-replace="1" aria-label="${dir === 'prev' ? 'Previous' : 'Next'}: ${esc(e.title)}"><span class="num">${e.number}</span><span><small>${dir === 'prev' ? 'Previous' : 'Next'}</small>${esc(e.title)}</span></a>` : '<span></span>');
   const html = `<div class="page ex-page">
-    <div class="ex-head">${ex.number ? `<span class="num big">${ex.number}</span>` : ''}<div><h1>${esc(ex.title)}</h1><p class="ex-meta">${pickMark(ex.tool)}<b>${ex.tempoMin} to ${ex.tempoMax} bpm</b><span>${ex.timeSignature === '6/8' ? '6/8, counted in two' : ex.bars[0].swing ? 'Swing' : ''}</span><span>${esc(g.title)}</span></p></div></div>
+    <div class="ex-head">${ex.number ? `<span class="num big">${ex.number}</span>` : ''}<div><h1>${esc(ex.title)}</h1><p class="ex-meta">${pickMark(ex.tool)}<b>${ex.tempoMin} to ${ex.tempoMax} bpm</b><span>${ex.timeSignature === '6/8' ? '6/8, counted in two' : ex.timeSignature === '3/4' ? '3/4, three beats to a bar' : ex.bars[0].swing ? 'Swing' : ''}</span><span>${esc(g.title)}</span></p></div></div>
     <p class="tip">${ex.number ? tipHtml(ex) : esc(pretty(ex.tip))}</p>
     ${reviewBox(id)}
     ${names.length ? `<div class="shapes">${names.map((c) => chordCard(c, shapes[c], { small: true, caption: ' ' })).join('')}</div>` : ''}
     <div class="tabwrap"></div>
     <div class="ex-foot"><div>${segment(id)}<p class="best" data-best="${id}">${bestInner(id)}</p></div>
       <label class="notebox">Your note<input type="text" maxlength="200" data-note="${id}" value="${esc(item.note || '')}" placeholder="Something to remember next time"></label></div>
-    ${ex.number ? `<div class="steps">${step(prev, 'prev')}${step(next, 'next')}</div>` : `<div class="w-go gap">${over ? `<a class="btn" href="#/progression/${over.id}">Hear where it fits: ${esc(over.title || over.name)}</a> ` : ''}<a class="btn" href="#/licks">All licks</a></div>`}</div>`;
+    ${ex.number ? `<div class="steps">${step(prev, 'prev')}${step(next, 'next')}</div>` : `<div class="w-go gap">${over ? `<a class="btn" href="#/progression/${over.id}">Hear where it fits: ${esc(over.title || over.name)}</a> ` : ''}${STUDIES.includes(ex) ? '<a class="btn" href="#/exercises">All exercises</a>' : '<a class="btn" href="#/licks">All licks</a>'}</div>`}</div>`;
   return {
     title: ex.title, tag: g.title, html,
     mount(el, app) {

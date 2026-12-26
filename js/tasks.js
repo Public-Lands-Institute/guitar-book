@@ -12,6 +12,8 @@ const GROUPS = [
     { id: 'neck', title: 'Know the neck', ex: [4, 8, 10], sc: ['major-root-on-string-6', 'major-root-on-string-5', 'a-minor-pentatonic-box-1', 'a-minor-pentatonic-box-2'], when: 'you can start each pattern from any root you choose', more: ['fretboard', 'See the whole fretboard'] }] },
   { title: 'Styles', sub: 'Follow the sound you like, in any order', tasks: [
     { id: 'blues-e', plan: 3 }, { id: 'blues-a', plan: 7 }, { id: 'spanish', plan: 5 }, { id: 'pick', plan: 6 },
+    { id: 'flamenco', title: 'Flamenco rhythm and thumb', li: ['flamenco-thumb', 'flamenco-twelve', 'flamenco-rasgueado', 'spanish-fall'], when: 'you can keep the twelve beats going while you count out loud', more: ['progression/tangos-in-a', 'Strum along with tangos'] },
+    { id: 'classical', title: 'Classical tone and voices', li: ['classical-arpeggio', 'classical-voices', 'classical-ode', 'classical-cadence'], when: 'the melody sings out above everything else', more: ['progression/canon-in-d', 'Pick through the Canon chords'] },
     { id: 'bluegrass', title: 'Bluegrass backup and fills', ex: [34, 33, 38, 37], when: 'the tune stays louder than the notes around it' }] },
   { title: 'Real music', sub: 'Put it all to use', tasks: [
     { id: 'tune', plan: 8, ex: [39] },
@@ -22,7 +24,7 @@ const BY_WEEK = ['thumb', 'color', 'blues-e', 'barres', 'spanish', 'pick', 'blue
 function fill(t) {
   const w = t.plan && book.plan[t.plan - 1], chords = w ? w.shapes.flatMap((s) => s.chords) : [];
   const songs = t.songs ? Object.entries(store.songs).sort(([, a], [, b]) => a.title.localeCompare(b.title)).map(([id]) => 'so:' + id) : [];
-  const work = [...[...(w ? w.exercises : []), ...(t.ex || [])].map((n) => 'ex:' + n), ...(t.sc || []).map((s) => 'sc:' + s), ...songs];
+  const work = [...[...(w ? w.exercises : []), ...(t.ex || [])].map((n) => 'ex:' + n), ...(t.sc || []).map((s) => 'sc:' + s), ...(t.li || []).map((s) => 'li:' + s), ...songs];
   if (t.id === 'tune') work.sort((a, b) => a.slice(3) - b.slice(3)); // version 1 before 2 and 3
   return { ...t, title: w ? w.focus : t.title, when: w ? w.moveOnWhen : t.when, chords, work, items: [...chords.map((c) => 'ch:' + c), ...work] };
 }

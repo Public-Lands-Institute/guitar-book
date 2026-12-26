@@ -152,21 +152,23 @@ function secondBass(all) {
 // Chords played with a strumming pattern, one chord per bar.
 export function strumSong(chordNames, pattern, chords) {
   const slots = pattern.strokes.length;
-  const compound = slots === 6;
+  const compound = slots === 6 && !pattern.beats;
   return {
     compound,
     bars: chordNames.map((name) => {
       const { book, moved } = shapesFor(name, chords);
       const frets = (book[0] || moved[0]).frets;
       const all = frets.map((f, i) => (f === null ? null : { string: 6 - i, fret: f, midi: midiOf(6 - i, f), soft: false, slideFrom: null })).filter(Boolean);
+      const picked = { p: all[0], i: all.find((n) => n.string === 3), m: all.find((n) => n.string === 2), a: all.find((n) => n.string === 1) };
       const alt = secondBass(all), bassy = pattern.strokes.includes('B');
       let bassCount = 0;
       return {
-        beats: compound ? 2 : 4, slots, swing: !!pattern.swing,
+        beats: compound && !pattern.beats ? 2 : pattern.beats || 4, slots, swing: !!pattern.swing,
         steps: pattern.strokes.map((s, i) => {
           const loud = pattern.accents.includes(i) ? 1.35 : 1;
           if (s === '-') return null;
           if (s === 'X') return { slap: true, notes: [], vel: 0.8 };
+          if (picked[s]) return { up: false, spread: 0, vel: s === 'p' ? 0.9 : 0.7, notes: [picked[s]], label: s };
           if (s === 'B') return { up: false, spread: 0, vel: 0.9, notes: [bassCount++ % 2 ? alt : all[0]] };
           return { up: s === 'U', spread: 0.012, vel: (s === 'U' ? 0.4 : 0.48) * loud, notes: bassy ? all.slice(-3) : s === 'U' ? all.slice(-4) : all };
         }),
@@ -178,9 +180,9 @@ export function strumSong(chordNames, pattern, chords) {
 // The same steps as tab, one bar for each different chord, so the page always shows what is played.
 export function strumTab(chordNames, pattern, chords) {
   const names = [...new Set(chordNames)];
-  return { barsPerLine: 4, bars: strumSong(names, pattern, chords).bars.map((b, i) => ({
+  return { barsPerLine: 4, labelKind: /[pima]/.test(pattern.strokes.join('')) ? 'pickingHand' : undefined, bars: strumSong(names, pattern, chords).bars.map((b, i) => ({
     chord: names[i], beats: b.beats, slots: b.slots, swing: b.swing, about: `Play from the first ${pretty(names[i])}`, techniques: [],
-    notes: b.steps.map((x) => (x ? x.notes : [])), labels: b.steps.map((x) => (x ? (x.up ? 'u' : 'd') : null)) })) };
+    notes: b.steps.map((x) => (x ? x.notes : [])), labels: b.steps.map((x) => (x ? x.label || (x.up ? 'u' : 'd') : null)) })) };
 }
 
 const NUMERALS = ['I', 'bII', 'II', 'bIII', 'III', 'IV', 'bV', 'V', 'VI', 'VI', 'VII', 'VII'];

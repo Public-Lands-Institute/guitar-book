@@ -1,5 +1,6 @@
 // Loads the music and holds the words and tables that are only in the printed book.
 import { setOpenMidi, slug } from './music.js';
+import { STYLE_PROGRESSIONS } from './styles.js';
 
 export let book = null;
 export async function loadBook() {
@@ -97,6 +98,8 @@ export const BOOM_CHUCK = { strokes: ['B', '-', 'D', '-', 'B', '-', 'D', '-'], a
 export function playable(id) {
   const s = book.strumming.find((x) => x.id === id);
   if (s) return { ...s, chart: s.chords, pattern: { ...s, swing: s.feel.includes('swing') }, tempo: STRUM_TEMPO[id] || 80, numerals: s.numerals };
+  const own = STYLE_PROGRESSIONS.find((x) => x.id === id);
+  if (own) return { ...own, chart: own.bars };
   const p = book.progressions.find((x) => x.id === id);
   if (!p) return null;
   const blues = p.title.toLowerCase().includes('blues');

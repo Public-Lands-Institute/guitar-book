@@ -9,13 +9,15 @@ function bar([chord, secondChord, notes, labels, slurs = ''], { swing = false, b
     techniques: slurs ? slurs.split(' ').map((s) => ({ fromSlot: Number(s.slice(1)), toSlot: Number(s.slice(1)) + 1, type: TYPES[s[0]] })) : [] };
 }
 const lick = (id, style, title, tip, tempoMin, tempoMax, tool, labelKind, over, bars, more = {}) => ({
-  id, style, title, tip, tempoMin, tempoMax, tool, labelKind, over, timeSignature: '4/4', barsPerLine: 2, showShapes: !!more.shapes, bars: bars.map((b) => bar(b, more)) });
+  id, style, title, tip, tempoMin, tempoMax, tool, labelKind, over, timeSignature: more.time || '4/4', barsPerLine: more.per || 2, showShapes: !!more.shapes, bars: bars.map((b) => bar(b, more)) });
+
+export const study = lick;
 
 export const LICK_STYLES = [
   { title: 'Blues', sub: 'Swing the eighth notes: long, short' },
   { title: 'Bluegrass', sub: 'Even eighth notes, down on the beat and up between' },
   { title: 'Folk Fingerstyle', sub: 'Hold the chord and let everything ring' },
-  { title: 'Spanish', sub: 'Everything falls toward E, which is home' },
+  { title: 'Flamenco', sub: 'Everything falls toward E, which is home' },
   { title: 'Classical', sub: 'Slow, even and singing' },
 ];
 export const LICKS = [
@@ -37,10 +39,10 @@ export const LICKS = [
   lick('folk-c-walk', 'Folk Fingerstyle', 'Walk down from C to Am', 'The thumb steps down C, B, A while the fingers keep rolling. You will hear this move in a great many folk songs.', 50, 100, 'fingers', 'pickingHand', 'doo-wop', [
     ['C', 'G/B', '5.3+1.0 3.0 4.2 2.1 5.2+1.3 3.0 4.0 2.0', 'pa i p m pa i p m'],
     ['Am', null, '5.0+1.0 3.2 4.2 2.1 5.0 - - -', 'pa i p m p - - -']], { shapes: true }),
-  lick('spanish-fall', 'Spanish', 'Falling home to E', 'Alternate i and m all the way down. Lean on the F in bar 2, then let it melt into E.', 60, 110, 'fingers', 'pickingHand', 'andalusian-cadence', [
+  lick('spanish-fall', 'Flamenco', 'Falling home to E', 'Alternate i and m all the way down. Lean on the F in bar 2, then let it melt into E.', 60, 110, 'fingers', 'pickingHand', 'andalusian-cadence', [
     ['F', null, '1.1 1.0 2.3 2.1 2.3 2.1 2.0 3.2', 'i m i m i m i m'],
     ['E', null, '3.1 3.2 3.1 4.3 4.2 - 4.2+3.1+2.0+1.0 -', 'i m i m i - - -']]),
-  lick('spanish-thumb', 'Spanish', 'Thumb melody, ringing E', 'The tune is all in the thumb. Keep the open string 1 much quieter, like a drone behind it.', 60, 120, 'fingers', 'pickingHand', 'andalusian-cadence', [
+  lick('spanish-thumb', 'Flamenco', 'Thumb melody, ringing E', 'The tune is all in the thumb. Keep the open string 1 much quieter, like a drone behind it.', 60, 120, 'fingers', 'pickingHand', 'andalusian-cadence', [
     ['Am', null, '5.0 1.0 5.2 1.0 5.3 1.0 5.2 1.0', 'p m p m p m p m'],
     [null, null, '5.0 1.0 6.3 1.0 6.1 1.0 6.0 -', 'p m p m p m p -']]),
   lick('classical-sixths', 'Classical', 'Singing sixths', 'Two voices moving together. Keep a finger on string 3 as a guide, and pluck each pair as one sound.', 50, 90, 'fingers', 'pickingHand', null, [

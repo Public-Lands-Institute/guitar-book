@@ -176,7 +176,7 @@ export function strumRow(p) {
     let a = '';
     if (k === 'D') a = L(x, 8, x, 46, 4, c) + `<path d="M${x - 8} 40h16l-8 14z" fill="${c}"/>`;
     if (k === 'U') a = L(x, 16, x, 54, 4, c) + `<path d="M${x - 8} 22h16l-8-14z" fill="${c}"/>`;
-    if (k === 'B' || k === 'X') a = T(x, 41, k, 'sr-b');
+    if ('BXpima'.includes(k)) a = T(x, 41, k, 'sr-b');
     s += `<g class="sr" data-s="${i}"><rect x="${x - w / 2 + 2}" y="0" width="${w - 4}" height="88" rx="16"/>${a}${T(x, 80, p.counts[i], main ? 'sr-c main' : 'sr-c')}</g>`;
   });
   return `<svg class="strumrow" viewBox="0 0 ${W} 88" style="max-width:${W * 1.25}px" role="img" aria-label="Strumming pattern">${s}</svg>`;
