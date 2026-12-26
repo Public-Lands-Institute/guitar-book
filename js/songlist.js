@@ -8,11 +8,11 @@ export const SONG_IDEAS = [
     { title: 'Before You Accuse Me', by: 'Eric Clapton, from Unplugged', find: /accuse me/i, why: 'A 12-bar shuffle in E with short answers between the lines. Learn the rhythm first and add the answers later.', ready: ['exercise/23', 'Full 12-bar shuffle in E'] },
     { title: 'Hey Hey', by: 'Big Bill Broonzy, or Eric Clapton', step: true, find: /^hey,? hey/i, why: 'Thumb on one bass string while the fingers play the riff. It sounds like two guitars.', ready: ['exercise/28', 'Steady thumb blues'] }] },
   { style: 'Bluegrass', songs: [
-    { title: 'Wildwood Flower', by: 'The Carter Family', find: /wildwood/i, why: 'The tune is on the low strings with strums in between, all in easy open chords.', ready: ['exercise/34', 'Melody in the bass'] },
-    { title: 'Whiskey Before Breakfast', by: 'Traditional', step: true, find: /whisk(e)?y before/i, why: 'A fiddle tune in D, with eighth notes nearly all the way. Start very slowly and let the speed come.', ready: ['exercise/35', 'Alternate picking in G'] }] },
+    { title: 'Friend of the Devil', by: 'Grateful Dead', find: /friend of the devil/i, why: 'A bass run walks down from G under easy chords. Get the run steady first, then add the strums.', ready: ['lick/grass-g-to-c', 'Walk from G to C'] },
+    { title: 'Shady Grove', by: 'Doc Watson', step: true, find: /shady grove/i, why: 'An old tune with a dark, minor sound. Learn the melody slowly with strict down and up picking, then let the speed come.', ready: ['exercise/35', 'Alternate picking in G'] }] },
   { style: 'Flamenco', songs: [
     { title: 'Malagueña', by: 'Traditional', find: /malague/i, why: 'A thumb melody under a ringing open string. Look for a simple traditional version, not the big concert piece.', ready: ['lick/flamenco-thumb', 'Thumb tune, falling to E'] },
-    { title: 'Entre dos aguas', by: 'Paco de Lucía', step: true, find: /entre dos/i, why: 'A famous rumba and a big step up. Learn only the opening theme at first.', ready: ['progression/andalusian-cadence', 'The rumba strum'] }] },
+    { title: 'Farruca', by: 'Sabicas, or traditional', step: true, find: /farruca/i, why: 'Slow and dramatic, in A minor, with pauses and strong strums. Learn it a few bars at a time.', ready: ['lick/flamenco-rasgueado', 'Rasgueado, finger by finger'] }] },
   { style: 'Classical', songs: [
     { title: 'Spanish Romance', by: 'Anonymous', find: /romance|romanza/i, why: 'A tune on string 1 over one repeated pattern. The first half is friendly. The second half has long barres.', ready: ['lick/classical-arpeggio', 'Melody on top'] },
     { title: 'Study in B minor, Op. 35 No. 22', by: 'Fernando Sor', step: true, find: /sor\b.*(b minor|35)|(b minor|35).*sor\b/i, why: 'Slow and beautiful, with a melody hidden inside the picking. Good for holding shapes and letting notes ring.', ready: ['lick/long-classical', 'Prelude in A minor'] }] },

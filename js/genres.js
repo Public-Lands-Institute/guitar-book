@@ -26,7 +26,7 @@ const RULES = [
   [/robert johnson|broonzy|mississippi john hurt|lightnin|blind (blake|willie|lemon)|reverend gary|skip james|son house|lead ?belly|\bhey,? hey\b|before you accuse/, 'Blues', 'Acoustic blues'],
   [/b\.? ?b\.? king|muddy waters|stevie ray|albert king|buddy guy|john lee hooker|\bblues\b/, 'Blues', 'Electric blues'],
   [/whiske?y before breakfast|blackberry blossom|salt creek|billy in the lowground|fiddle|soldier.?s joy|\breel\b|\bjig\b/, 'Bluegrass', 'Fiddle tunes'],
-  [/carter family|wildwood flower|doc watson|bill monroe|flatt|scruggs|stanley brothers|tony rice|norman blake|billy strings|bluegrass|boil (them|em) cabbage/, 'Bluegrass', 'Old-time'],
+  [/carter family|wildwood flower|shady grove|doc watson|bill monroe|flatt|scruggs|stanley brothers|tony rice|norman blake|billy strings|bluegrass|boil (them|em) cabbage/, 'Bluegrass', 'Old-time'],
   [/cotten|freight train|leo kottke|john fahey|merle travis|chet atkins|tommy emmanuel|nick drake|bert jansch/, 'Folk', 'Fingerstyle'],
   [/greensleeves|\btraditional\b|shenandoah|scarborough fair|amazing grace|house of the rising sun|danny boy/, 'Folk', 'Traditional'],
   [/grateful dead|crosby|\bbyrds\b|fleetwood mac|landslide|simon (and|&) garfunkel|mumford|jethro tull/, 'Folk', 'Folk rock'],
